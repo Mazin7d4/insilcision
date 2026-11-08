@@ -4,16 +4,22 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.hypothesis/
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
 dist/
 build/
 *.egg-info/
+*.log
 
 # Generated research artifacts and downloaded third-party data.
 artifacts/*
 !artifacts/.gitkeep
 data/
+downloads/
 *.comp
 
 # Local secrets and editor state.

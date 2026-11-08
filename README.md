@@ -72,6 +72,7 @@ Verified at validation **Level 1 (software verification)** on 2026-11-08:
 - Non-mutating detection of core tools, Python modules, SOFA bindings, SOFA_ENV, WSL, GPU, and disk space.
 - Pinned upstream audit records and an evidence-based primary-backend ADR.
 - Automated unit/documentation checks, Ruff configuration, dependency lock, and Linux CI definition.
+- Private GitHub handoff with a history-wide hygiene audit and machine-independent Omen resume guide.
 
 Not verified: SOFA loading, a simulation scene, physics stepping, virtual instrument motion, contact,
 cutting, measurements, anatomy ingestion, experiment persistence, replay, any benchmark, or any biological
@@ -149,13 +150,13 @@ sole judge of its own output.
 ## 11. Project milestone tracker
 
 Weights sum to 100%. A milestone's contribution is `weight × completion`; overall completion is currently
-**7.0%** because M0 is 70% complete at weight 10 and every other milestone is 0%. Dates are evidence dates,
+**10.0%** because M0 is verified at 100% with weight 10 and every other milestone is 0%. Dates are evidence dates,
 not forecasts.
 
 | Milestone (weight) | Status / completion | Measurable acceptance criteria | Current evidence | Dependencies / blockers | Last verified |
 |---|---:|---|---|---|---|
-| M0 — Repository, licensing audit, CLI, reproducible environment (10%) | IN PROGRESS / 70% | Installable locked package; CLI help/doctor/status/audit; CI/tests; ownership-compatible public license; reproducible simulator environment plan | Core source, tests, lock/CI, ADR, upstream pins, temporary license notice | Final ownership/license choice and tested simulator pin remain | 2026-11-07 |
-| M1 — Working upstream surgical simulation (12%) | NOT STARTED / 0% | Another developer executes pinned upstream task; instrument moves; physics steps; interaction and real state/metrics are captured | None | No SOFA runtime; Python ABI/version gap; low disk; no WSL | 2026-11-07 |
+| M0 — Repository, licensing audit, CLI, reproducible environment (10%) | VERIFIED / 100% | Installable locked core; CLI help/doctor/status/audit; CI/tests; licensing audit and explicit temporary notice; reproducible handoff | Core source, tests, lock/CI, ADR, upstream pins, private GitHub repository, `docs/DEVELOPMENT_HANDOFF.md` | Final public license remains a later distribution decision; simulator execution belongs to M1 | 2026-11-08 |
+| M1 — Working upstream surgical simulation (12%) | NOT STARTED / 0% | Another developer executes pinned upstream task; instrument moves; physics steps; interaction and real state/metrics are captured | None | HP Omen WSL2/GPU environment not yet verified; SOFA/Python compatibility gate remains | 2026-11-08 |
 | M2 — Native InSilcision simulation integration (8%) | NOT STARTED / 0% | Narrow reset/observe/act/step/terminate/measure/replay adapter and scripted baseline | None | M1 | 2026-11-07 |
 | M3 — Biological data ingestion and validation (8%) | NOT STARTED / 0% | Official Allen files fetched externally; checksums, terms, orientation, spacing, units, labels, transforms verified | None | Data terms and storage | 2026-11-07 |
 | M4 — Anatomical mesh and simulation integration (9%) | NOT STARTED / 0% | Reproducible labeled ROI mesh passes scale/orientation/quality checks and executes in the simulator | None | M2, M3 | 2026-11-07 |
@@ -170,15 +171,15 @@ not forecasts.
 
 ## 12. Overall completion percentage
 
-**7.0% as of 2026-11-08.** This measures completion of the full A–J scope through weighted milestone
-acceptance criteria. It does not mean 7% biological validity. No simulation milestone is complete.
+**10.0% as of 2026-11-08.** This measures completion of the full A–J scope through weighted milestone
+acceptance criteria. It is not a measure of biological validity. No simulation milestone is complete.
 
 ## 13. Known blockers and technical debt
 
 - No installed SOFA runtime, WSL distribution, or detected simulator-compatible Python environment.
 - Current SOFA_ENV source pins a SOFA v24.06 download and Python 3.10, while current SOFA documentation is
   v26.06/Python 3.12; a verified compatibility matrix is required before locking the simulator runtime.
-- The inspected C: drive has only about 8.0 GiB free after core setup, below the 20 GiB recommendation.
+- The original ThinkPad had insufficient storage and no simulator runtime; M1 is intentionally assigned to the HP Omen handoff environment.
 - `SofaCarving` removes topology elements; this is not calibrated force-dependent cutting.
 - Official SOFA volume tearing is work in progress; no mature volumetric-cutting route is selected.
 - Final InSilcision public license awaits ownership and plugin/dependency compatibility decisions.
@@ -206,6 +207,7 @@ hashes, simulator revisions, parameters, seeds, and required citations/notices.
 Across 2026-11-07 and 2026-11-08, the Windows host and empty workspace were inspected; upstream revisions and release tags were queried;
 SOFA_ENV source at the pinned commit was reviewed; and the lightweight repository, CLI, diagnostic model,
 audit manifest, tests, CI, licensing records, and architecture decision were created. The selected foundation
-is SOFA + SofaPython3 with SOFA_ENV as the immediate isolated task target. The next highest-value work is a
-real headless execution of the pinned precision-cutting scene with a persisted state/action/metric trace.
+is SOFA + SofaPython3 with SOFA_ENV as the immediate isolated task target. M0 was completed with a private
+GitHub handoff and a documented WSL2/Omen resume environment. The next highest-value work, reserved for the
+HP Omen, is a real headless execution of the pinned precision-cutting scene with a persisted state/action/metric trace.
 

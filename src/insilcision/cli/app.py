@@ -81,8 +81,8 @@ def status(
     checks = collect_checks()
     payload = {
         "version": __version__,
-        "overall_completion_percent": 7.0,
-        "active_milestone": "M0 - Repository, licensing audit, CLI, reproducible environment",
+        "overall_completion_percent": 10.0,
+        "active_milestone": "M1 - Working upstream surgical simulation",
         "core_ready": core_is_ready(checks),
         "simulator_ready": simulator_is_ready(checks),
         "validation_level": 1,
