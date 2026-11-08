@@ -1,0 +1,25 @@
+.venv/
+.cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Generated research artifacts and downloaded third-party data.
+artifacts/*
+!artifacts/.gitkeep
+data/
+*.comp
+
+# Local secrets and editor state.
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+

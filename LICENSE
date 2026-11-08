@@ -1,0 +1,15 @@
+InSilcision licensing notice
+============================
+
+Copyright (c) 2026 InSilcision contributors. All rights reserved pending a
+documented ownership and dependency-compatibility decision.
+
+No public redistribution license has yet been granted for the original
+InSilcision source in this repository. This temporary notice is intentional:
+the project is conducting the licensing audit required before selecting its
+open-source license. Third-party components remain under their own licenses;
+see THIRD_PARTY.md.
+
+This software is research infrastructure. It is not a medical device, is not
+validated for clinical use, and must not control physical surgical equipment.
+
