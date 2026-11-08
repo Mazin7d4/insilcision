@@ -82,7 +82,7 @@ def status(
     payload = {
         "version": __version__,
         "overall_completion_percent": 7.0,
-        "active_milestone": "M0 — Repository, licensing audit, CLI, reproducible environment",
+        "active_milestone": "M0 - Repository, licensing audit, CLI, reproducible environment",
         "core_ready": core_is_ready(checks),
         "simulator_ready": simulator_is_ready(checks),
         "validation_level": 1,
