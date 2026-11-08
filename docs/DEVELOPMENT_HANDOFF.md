@@ -204,4 +204,3 @@ reproducible artifacts. Passing unit tests or importing SOFA alone is not M1 com
 
 Before committing M1, update the README milestone evidence, overall completion calculation, blockers,
 THIRD_PARTY records, exact machine/runtime metadata, and reproduction commands.
-
