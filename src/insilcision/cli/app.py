@@ -1,13 +1,15 @@
-"""Typer application implementing the verified M0 command surface."""
+"""Typer application for core diagnostics and verified project status."""
 
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from insilcision import __version__
+from insilcision.ccf import verify_ccf
 from insilcision.diagnostics import collect_checks, core_is_ready, simulator_is_ready
 from insilcision.upstreams import UPSTREAMS
 
@@ -18,7 +20,9 @@ app = typer.Typer(
     pretty_exceptions_enable=False,
 )
 upstream_app = typer.Typer(help="Inspect pinned third-party foundation audits.")
+anatomy_app = typer.Typer(help="Verify pinned anatomy sources and inspect their labels.")
 app.add_typer(upstream_app, name="upstream")
+app.add_typer(anatomy_app, name="anatomy")
 
 
 def _version_callback(value: bool) -> None:
@@ -64,7 +68,7 @@ def doctor(
         for check in checks:
             typer.echo(f"[{check.status.upper():4}] {check.name}: {check.detail}")
         typer.echo(f"Core CLI: {'READY' if core_ready else 'NOT READY'}")
-        typer.echo(f"SOFA simulation: {'READY' if simulator_ready else 'NOT READY'}")
+        typer.echo(f"SOFA in current Python: {'READY' if simulator_ready else 'NOT READY'}")
 
     if not core_ready:
         raise typer.Exit(code=1)
@@ -81,14 +85,15 @@ def status(
     checks = collect_checks()
     payload = {
         "version": __version__,
-        "overall_completion_percent": 10.0,
-        "active_milestone": "M1 - Working upstream surgical simulation",
+        "overall_completion_percent": 38.0,
+        "active_milestone": "M4 - Anatomical mesh and simulation integration",
         "core_ready": core_is_ready(checks),
         "simulator_ready": simulator_is_ready(checks),
-        "validation_level": 1,
-        "latest_verified_date": "2026-11-08",
+        "validation_level": 2,
+        "validation_scope": "Physical instrument motion and primary surface removal in M1",
+        "latest_verified_date": "2026-12-28",
         "next_acceptance_criterion": (
-            "Execute pinned SOFA_ENV precision cutting headlessly and persist a real state trace."
+            "Extract an atlas-aligned mouse-brain region mesh and verify its geometry in Studio."
         ),
     }
     if as_json:
@@ -98,9 +103,9 @@ def status(
     typer.echo(f"Overall completion: {payload['overall_completion_percent']:.1f}%")
     typer.echo(f"Active milestone: {payload['active_milestone']}")
     typer.echo(f"Core CLI: {'READY' if payload['core_ready'] else 'NOT READY'}")
-    typer.echo(f"SOFA simulation: {'READY' if payload['simulator_ready'] else 'NOT READY'}")
+    typer.echo(f"SOFA in current Python: {'READY' if payload['simulator_ready'] else 'NOT READY'}")
     typer.echo(
-        f"Validation level achieved: {payload['validation_level']} (software verification only)"
+        f"Validation level achieved: {payload['validation_level']} ({payload['validation_scope']})"
     )
     typer.echo(f"Next: {payload['next_acceptance_criterion']}")
 
@@ -121,6 +126,25 @@ def upstream_audit(
         typer.echo(f"  Role: {upstream.role}")
         typer.echo(f"  Decision: {upstream.disposition}")
         typer.echo(f"  Evidence: {upstream.verification}")
+
+
+@anatomy_app.command("ccf-verify")
+def ccf_verify(
+    input_dir: Annotated[Path, typer.Argument(help="Directory with the pinned CCF files.")],
+    output: Annotated[Path, typer.Option(help="Directory for the report and coronal preview.")],
+    coronal_index: Annotated[int, typer.Option("--slice", help="Zero-based CCF AP index.")] = 248,
+) -> None:
+    """Verify the Allen mouse annotation and produce a local labeled coronal preview."""
+    try:
+        report = verify_ccf(input_dir, output, coronal_index)
+    except (OSError, ValueError) as error:
+        typer.echo(f"Allen CCF verification failed: {error}", err=True)
+        raise typer.Exit(code=1) from error
+    typer.echo(
+        f"Verified {report['voxel_count']:,} voxels and "
+        f"{report['annotation_labels_excluding_background']} non-background labels."
+    )
+    typer.echo(f"Preview: {output / 'coronal.html'}")
 
 
 if __name__ == "__main__":

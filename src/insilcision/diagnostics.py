@@ -112,7 +112,7 @@ def collect_checks(path: Path | None = None) -> list[Check]:
                 name="wsl2",
                 status="pass" if wsl_version else "warn",
                 detail=wsl_version
-                or "WSL is not initialized; Linux is the preferred simulator host",
+                or "WSL is not initialized; see the native Windows simulator instructions",
             )
         )
 

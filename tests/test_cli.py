@@ -33,8 +33,9 @@ def test_status_is_explicit_about_validation() -> None:
 
     assert result.exit_code == 0
     payload = json.loads(result.stdout)
-    assert payload["validation_level"] == 1
-    assert payload["overall_completion_percent"] == 10.0
+    assert payload["validation_level"] == 2
+    assert "primary surface removal" in payload["validation_scope"]
+    assert payload["overall_completion_percent"] == 38.0
 
 
 def test_upstream_audit_has_pinned_revisions() -> None:

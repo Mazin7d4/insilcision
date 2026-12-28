@@ -1,30 +1,32 @@
 # InSilcision
 
-**Autonomous surgery, simulated.**
+**A virtual laboratory for experimental biology and simulated surgery.**
 
-InSilcision is an open-research project for physically grounded virtual surgery and autonomous
-surgical-agent benchmarking. It is intended to become a scientific instrument: anatomy, mechanics,
-control, measurements, uncertainty, provenance, and validation must remain distinguishable and auditable.
-All instrument control is restricted to simulation.
+InSilcision is a research platform for exploring biological specimens, interacting with simulated
+tissue, and comparing reproducible experiments. Each experiment records the provenance of its
+anatomy, mechanics, controls, measurements, uncertainty, and validation. All instrument control
+is restricted to simulation.
 
-> Current state: the lightweight CLI and upstream audit are software-verified. No surgical simulation has
-> yet been executed in this repository. Nothing here is clinically validated or suitable for patient care,
-> animal procedures, physical-robot actuation, diagnosis, or treatment.
+> Native Windows runs the pinned SOFA_ENV synthetic-sheet experiment. In Studio you can move
+> virtual scissors, inspect the live surface, and replay a measured run. This scene uses
+> surface-element removal and has no experimental or biological validation.
 
 ## 1. Project mission and research objectives
 
 The long-term objective is a reproducible platform in which researchers can import permitted biological
 anatomy, construct mechanically simulated specimens, operate virtual instruments, run autonomous agents,
 measure outcomes and failures, replay experiments, and compare methods under controlled uncertainty.
-InSilcision separates three products: **Core** (simulation and physics integrations), **Bench** (agent
-evaluation), and **Studio** (interactive research visualization). Scientific truth takes priority over visual
-realism: a realistic rendering is not evidence of correct mechanics, physiology, or clinical utility.
+**Core** provides authoritative anatomy, simulation, mechanics, and biological modeling.
+**Studio** provides a browser-first 3D lab for exploration, instrument interaction, and playback.
+**Bench** records and evaluates reproducible experiments, scripted baselines, and autonomous agents using
+the same Core state and actions. Every visual interpretation carries the evidence level of its source.
 
 ## 2. Intended users and use cases
 
 Primary users are surgical-robotics and embodied-AI researchers, computational biomechanics researchers,
 neuroscientists and computational biologists, medical robotics R&D teams, and graduate researchers.
-Intended uses include reproducible simulator experiments, controller evaluation, anatomy/mesh pipelines,
+Studio also serves learners and members of the public interested in how biological structures are
+reconstructed and how models behave. Intended uses include reproducible simulator experiments, controller evaluation, anatomy/mesh pipelines,
 sensitivity studies, trajectory and force analysis, and benchmark dataset production. Physical robotic
 control and real-world procedural automation are explicitly out of scope.
 
@@ -53,9 +55,10 @@ control and real-world procedural automation are explicitly out of scope.
 - **System G — Scientific experiments.** Versioned configs and IDs, seeds, provenance, mesh hashes, backend
   and model versions, material parameters, traces, diagnostics, artifacts, statistics, comparisons, failure
   analysis, and exportable figures/tables.
-- **System H — Visualization.** Eventually, a restrained desktop/browser environment for anatomy,
-  instruments, live mechanics, cuts, cameras, overlays, playback, controls, benchmarks, and side-by-side
-  comparisons. Every supported workflow remains CLI-operable.
+- **System H — Visualization.** A browser-first 3D laboratory develops alongside Core. Each supported
+  specimen and experiment gets meaningful interactive views as evidence becomes available. Live mechanics,
+  cameras, instruments, overlays, playback, and side-by-side benchmark comparisons build on shared
+  state and traces. Scientific workflows remain runnable from the command line.
 - **System I — Research integrations.** Tracked extensions for additional backends and anatomy, custom
   instruments, RL training, validated neural dynamics, calibrated tissue, user experiments, batch jobs,
   hardware-independent evaluation, and research dataset publication.
@@ -74,9 +77,13 @@ Verified at validation **Level 1 (software verification)** on 2026-11-08:
 - Automated unit/documentation checks, Ruff configuration, dependency lock, and Linux CI definition.
 - Private GitHub handoff with a history-wide hygiene audit and machine-independent Omen resume guide.
 
-Not verified: SOFA loading, a simulation scene, physics stepping, virtual instrument motion, contact,
-cutting, measurements, anatomy ingestion, experiment persistence, replay, any benchmark, or any biological
-claim. Commands for those capabilities are intentionally not exposed yet.
+On 2026-12-28, native Windows loaded SOFA and ran the upstream controllable-sphere check and the
+precision-cutting experiment. The recorded baseline moved the physical instrument 45.22 mm
+and removed 28 of 3,042 surface triangles over 245 physics steps. Two runs produced byte-identical
+state traces. Edge exercised real Studio controls, measurements, orbit, export, replay, and reset.
+The Allen mouse-brain annotation was verified separately and supports local labeled coronal inspection.
+Anatomical surface reconstruction, calibrated contact and cutting, benchmark results, and biological
+claims remain open. [M1 evidence](docs/M1_NATIVE_WINDOWS.md) [Allen annotation evidence](docs/CCF_2017.md)
 
 ## 5. Scientific limitations and validation status
 
@@ -87,19 +94,21 @@ InSilcision uses four evidence levels:
 3. **Experimental validation:** mechanics or cutting agree with independent measurements and uncertainty.
 4. **Biological predictive validation:** predicted consequences agree with independent biological studies.
 
-The project currently achieves only Level 1 for its CLI. SOFA_ENV precision cutting uses `SofaCarving` and
-tracks removed surface triangles; it must not be represented as a calibrated tissue-fracture model. Official
+The CLI and browser interactions have Level 1 evidence. The M1 synthetic sheet has Level 2 evidence
+for the observed time progression, instrument motion, and primary surface removal. SOFA_ENV precision
+cutting uses `SofaCarving`. Path-subset diagnostics remain open, and the scene has no calibrated
+tissue-fracture model. Official
 SOFA documentation describes tetrahedral volume tearing as work in progress (TRL 3). The Allen CCFv3 is a
 population reference atlas, not an individual animal and not a mechanics dataset. Unknown properties remain
 unknown; geometry alone cannot establish recovery, treatment effects, physiology, or biological fidelity.
 
 ## 6. Current architecture and dependencies
 
-The core is Python 3.11+ with Typer and Pydantic, managed by `uv`. It does not import simulator binaries at
-module load. SOFA + SofaPython3 is the selected primary backend, and pinned SOFA_ENV is the first integration
-target. Its current installer expects Python 3.10 and downloads SOFA v24.06, while current official SOFA
-release documentation is v26.06; this compatibility gap requires an isolated simulator environment and a
-tested pin. NVIDIA Medical Physics Simulation remains a future alternative, not a simultaneous dependency.
+The lightweight core is Python 3.11+ with Typer and Pydantic, managed by `uv`. It runs independently
+of the simulator binaries. The native Windows simulator uses SOFA + SofaPython3 v24.06 and pinned
+SOFA_ENV in an isolated Python 3.10.15 environment. Studio uses Three.js to render measured geometry
+from that runtime, including vertex positions, surviving triangle connectivity, and physical instrument pose.
+NVIDIA Medical Physics Simulation remains a future alternative backend.
 See [ADR 0001](docs/adr/0001-simulation-foundation.md) and [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## 7. Installation and supported environments
@@ -112,10 +121,16 @@ uv run insilcision --help
 uv run insilcision doctor --core-only
 ```
 
-Linux is the preferred simulator host. The inspected Windows machine has Python 3.14/3.11 and `uv`, but no
-WSL, SOFA, SofaPython3, or SOFA_ENV, and approximately 8.0 GiB free after creating the core environment. A simulator installation recipe will be
-published only after its exact SOFA/SofaPython3/SOFA_ENV combination executes successfully. Do not install
-SOFA_ENV into the core environment: its compiled ABI and dependency footprint belong in a separate runtime.
+On native Windows, install the isolated simulator using the [verified reproduction instructions](docs/M1_NATIVE_WINDOWS.md).
+Run Studio in a second PowerShell session after installing its locked browser dependencies:
+
+```powershell
+npm.cmd --prefix studio ci
+pwsh -NoProfile -File simulator/windows.ps1 studio
+```
+
+Open [Studio on loopback](http://127.0.0.1:8765). Use a WebGL 2 browser. Studio serves one local
+experiment session and starts at the seeded reset state.
 
 ## 8. CLI command reference
 
@@ -127,18 +142,19 @@ insilcision --version
 insilcision doctor [--core-only] [--json]
 insilcision status [--json]
 insilcision upstream audit [--json]
+insilcision anatomy ccf-verify INPUT_DIR --output OUTPUT [--slice INDEX]
 ```
 
 `doctor` exits 0 when the requested runtime is ready, 1 when core requirements fail, and 2 when the core is
-ready but the SOFA simulation stack is absent. Future data, mesh, scene, agent, benchmark, experiment, and
-view commands will be introduced only with working implementations and actionable failure modes.
+ready but SOFA is unavailable to the active Python interpreter. Use the separate simulator launcher
+for SOFA smoke checks and experiments.
 
 ## 9. Real experiment examples and reproduction instructions
 
-There is no real experiment yet, so no result or reproduction claim is presented. The next experiment must
-load the pinned SOFA runtime, initialize SOFA_ENV precision cutting headlessly, command its virtual scissors,
-advance physics, extract real state and cutting metrics, and persist config/version/trace/result artifacts.
-An analytical or mocked environment will not satisfy this criterion.
+The [native M1 experiment](docs/M1_NATIVE_WINDOWS.md) runs the pinned scene headlessly and writes its
+configuration, action/state traces, and result summary. In Studio, **Run baseline** issues the same actions
+to the live simulator. The timeline and **Replay** show captured frames. **Reset** rebuilds the seeded
+scene. **Export trace** saves the observations and actions for an independent physics rerun.
 
 ## 10. Benchmark methodology and status
 
@@ -149,50 +165,53 @@ sole judge of its own output.
 
 ## 11. Project milestone tracker
 
-Weights sum to 100%. A milestone's contribution is `weight × completion`; overall completion is currently
-**10.0%** because M0 is verified at 100% with weight 10 and every other milestone is 0%. Dates are evidence dates,
-not forecasts.
+Weights sum to 100%. A milestone contributes its full weight once its acceptance checks are recorded.
+Dates identify observed evidence.
 
 | Milestone (weight) | Status / completion | Measurable acceptance criteria | Current evidence | Dependencies / blockers | Last verified |
 |---|---:|---|---|---|---|
 | M0 — Repository, licensing audit, CLI, reproducible environment (10%) | VERIFIED / 100% | Installable locked core; CLI help/doctor/status/audit; CI/tests; licensing audit and explicit temporary notice; reproducible handoff | Core source, tests, lock/CI, ADR, upstream pins, private GitHub repository, `docs/DEVELOPMENT_HANDOFF.md` | Final public license remains a later distribution decision; simulator execution belongs to M1 | 2026-11-08 |
-| M1 — Working upstream surgical simulation (12%) | NOT STARTED / 0% | Another developer executes pinned upstream task; instrument moves; physics steps; interaction and real state/metrics are captured | None | HP Omen WSL2/GPU environment not yet verified; SOFA/Python compatibility gate remains | 2026-11-08 |
-| M2 — Native InSilcision simulation integration (8%) | NOT STARTED / 0% | Narrow reset/observe/act/step/terminate/measure/replay adapter and scripted baseline | None | M1 | 2026-11-07 |
-| M3 — Biological data ingestion and validation (8%) | NOT STARTED / 0% | Official Allen files fetched externally; checksums, terms, orientation, spacing, units, labels, transforms verified | None | Data terms and storage | 2026-11-07 |
-| M4 — Anatomical mesh and simulation integration (9%) | NOT STARTED / 0% | Reproducible labeled ROI mesh passes scale/orientation/quality checks and executes in the simulator | None | M2, M3 | 2026-11-07 |
-| M5 — Deformable mechanics and tool contact (9%) | NOT STARTED / 0% | Documented constitutive model, stable solver/contact, forces/displacements and sensitivity diagnostics | None | M4; material data | 2026-11-07 |
+| M1 — Working upstream surgical simulation (12%) | VERIFIED / 100% | Pinned headless task runs in an isolated environment. Measure instrument motion, time, and primary surface response, persist traces and reproduce the run | [Native Omen evidence](docs/M1_NATIVE_WINDOWS.md) | Path-subset diagnostics constrain interpretation | 2026-12-28 |
+| M2 — First interactive Studio experiment (8%) | VERIFIED / 100% | Bounded reset/observe/act/step/terminate/measure/replay adapter and scripted baseline, live 3D surface, browser-tested controls and export, independent rerun of exported actions | Live browser session and capture verified. All 50 exported frames matched a fresh SOFA rerun | Single local session | 2026-12-28 |
+| M3 — Biological data ingestion and validation (8%) | VERIFIED / 100% | Official Allen files fetched externally. Verify checksums, permitted uses, orientation, spacing, units, labels, transforms, and a labeled slice preview | [CCF 2017 verification](docs/CCF_2017.md). 77,045,760 voxels and 671 nonzero labels, with browser-tested coronal lookup | Publishing atlas-derived media requires channel-specific terms review | 2026-12-28 |
+| M4 — Anatomical mesh and simulation integration (9%) | NOT STARTED / 0% | Reproducible labeled mouse-brain region mesh passes scale/orientation/quality checks, browses in Studio, and executes in the simulator | None | M2, M3 | 2026-11-07 |
+| M5 — Deformable mechanics and tool contact (9%) | NOT STARTED / 0% | Documented constitutive model, stable solver/contact, measured forces/displacements, and Studio overlays with sensitivity diagnostics | None | M4 and material data | 2026-11-07 |
 | M6 — Physically meaningful cutting and calibration (10%) | NOT STARTED / 0% | Topology/separation method plus force/outcome comparison to independent measurements with uncertainty | None | SOFA volume tearing is WIP; carving deletion is insufficient; data needed | 2026-11-07 |
 | M7 — Autonomous instrument-control environment (7%) | NOT STARTED / 0% | Bounded Gymnasium-compatible control, deterministic seeds/resets, termination, observations, baseline | None | M2, M5 | 2026-11-07 |
 | M8 — LLM and robotics-policy adapters (6%) | NOT STARTED / 0% | Auditable schemas and budgets for at least one model and one lower-level policy, physics authoritative | None | M7 | 2026-11-07 |
 | M9 — Reproducible benchmark suite (7%) | NOT STARTED / 0% | Held-out cases, repeated seeds, distributions, non-LLM baselines, fidelity separated from performance | None | M6–M8 | 2026-11-07 |
-| M10 — Experiment visualization and replay (5%) | NOT STARTED / 0% | CLI replay plus verified trajectory/force/tissue-state visualization from persisted artifacts | None | M2, M9 | 2026-11-07 |
+| M10 — Comparative experiment visualization (5%) | NOT STARTED / 0% | Compare persisted benchmark trajectories, forces, tissue states and repeated-seed distributions in Studio, with verified CLI replay | None | M2, M9 | 2026-11-07 |
 | M11 — External validation and research release (5%) | NOT STARTED / 0% | Independent reproduction, documented calibration evidence, complete notices/provenance, research release | None | M6, M9, license decision | 2026-11-07 |
 | M12 — Publication-ready research and public distribution (4%) | NOT STARTED / 0% | Reproducible paper artifacts, public package/docs/data statements, governance and release process | None | M11 | 2026-11-07 |
 
 ## 12. Overall completion percentage
 
-**10.0% as of 2026-11-08.** This measures completion of the full A–J scope through weighted milestone
-acceptance criteria. It is not a measure of biological validity. No simulation milestone is complete.
+**38.0% as of 2026-12-28.** M0–M3 pass their weighted acceptance criteria. The percentage
+measures project scope, with scientific validation reported separately.
 
 ## 13. Known blockers and technical debt
 
-- No installed SOFA runtime, WSL distribution, or detected simulator-compatible Python environment.
-- Current SOFA_ENV source pins a SOFA v24.06 download and Python 3.10, while current SOFA documentation is
-  v26.06/Python 3.12; a verified compatibility matrix is required before locking the simulator runtime.
-- The original ThinkPad had insufficient storage and no simulator runtime; M1 is intentionally assigned to the HP Omen handoff environment.
-- `SofaCarving` removes topology elements; this is not calibrated force-dependent cutting.
+- SOFA v24.06 logs subset mapping size errors during element removal. Verify those mappings before
+  using path-specific counts or upstream reward as an experimental measure.
+- The native baseline is pinned to SOFA v24.06 and Python 3.10. Later runtime upgrades require
+  repeating the smoke, baseline, and browser checks.
+- `SofaCarving` removes topology elements. Force-dependent cutting requires a calibrated model.
 - Official SOFA volume tearing is work in progress; no mature volumetric-cutting route is selected.
 - Final InSilcision public license awaits ownership and plugin/dependency compatibility decisions.
-- Allen data terms, exact release, checksums, coordinate mapping, and redistribution constraints are open.
+- Canonical transforms to other atlas or anatomical frames and redistribution terms for specific
+  media channels remain open.
 - CI currently verifies only the lightweight core; simulator CI must use a real runtime, never a mock.
 
 ## 14. Research roadmap and future extensions
 
-Priority order is verified simulator execution; anatomy; credible mechanics/cutting; instrument control;
-scripted and classical baselines; autonomous adapters; benchmarks and validation; replay/visualization;
-publication; and only then optional cloud/commercial services. Neural dynamics (for example, a future
-carefully scoped The Virtual Brain integration), fluids, physiology, and intervention studies require their
-own mechanistic validation and cannot be inferred from geometric tissue removal.
+Core and Studio advance together from the verified synthetic sheet to reconstructed mouse-brain
+anatomy and then to material models and calibrated mechanics. Each stage adds an interactive experiment
+when its inputs and outputs can be verified. Bench develops from the shared scripted trace into bounded
+controllers, fair comparisons, and reproducible benchmarks. Studio adds comparative replay as those
+benchmarks mature. Candidate later specimens include other organs, animals, insects, neural systems,
+and cells. Each level has its own data and validation requirements. Neural dynamics (including possible
+The Virtual Brain integration), fluids, physiology, and intervention studies each require independent
+mechanistic validation. Public research distribution follows evidence and licensing review.
 
 ## 15. License, data provenance, and attribution
 
@@ -204,10 +223,9 @@ hashes, simulator revisions, parameters, seeds, and required citations/notices.
 
 ## 16. Latest verified development status
 
-Across 2026-11-07 and 2026-11-08, the Windows host and empty workspace were inspected; upstream revisions and release tags were queried;
-SOFA_ENV source at the pinned commit was reviewed; and the lightweight repository, CLI, diagnostic model,
-audit manifest, tests, CI, licensing records, and architecture decision were created. The selected foundation
-is SOFA + SofaPython3 with SOFA_ENV as the immediate isolated task target. M0 was completed with a private
-GitHub handoff and a documented WSL2/Omen resume environment. The next highest-value work, reserved for the
-HP Omen, is a real headless execution of the pinned precision-cutting scene with a persisted state/action/metric trace.
+The M0 CLI, tests, CI, licenses, and audit were established on 2026-11-08. On 2026-12-28 the Omen
+verified the isolated native simulator, its headless baseline, a browser-operated 3D experiment,
+and local Allen CCF annotation ingestion.
+See the [development handoff](docs/DEVELOPMENT_HANDOFF.md) for commands, evidence locations,
+and the next acceptance task.
 
