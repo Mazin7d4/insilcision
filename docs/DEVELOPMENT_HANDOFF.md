@@ -14,15 +14,17 @@ Last verified 2026-12-28 on the HP Omen. Mainline development continues in the e
 - **Bench** has the scripted precision-cutting baseline and an independent headless verifier for
   exported Studio actions. It matched every exported frame in the verified 49-action run. Autonomous
   policies, force-based evaluation, and repeated-seed benchmark suites come later.
-- The first anatomy input is the verified Allen CCF 2017 annotation. A local coronal preview supports
-  label lookup. The file and ontology stay in ignored storage. [M3 reproduction](CCF_2017.md)
+- **Anatomy** uses the verified Allen CCF 2017 annotation. Studio shows its reconstructed regions,
+  source slices, and a separately simulated left Field CA1 load test. The 150 µm scaffold and
+  recorded simulation states stay in ignored local storage. [M4 reproduction](M4_ANATOMY_STUDIO.md)
 
 The headless run and its independent repeat each started with 3,042 triangles and finished with 3,014.
 They advanced 245 physics steps after reset (2.45 simulated seconds) and moved the tool 45.22 mm.
 The browser export reproduced all 50 frames and had the same reconstructed JSONL SHA-256. Primary
 surface removal is scenario-level simulation verification. SOFA logs subset-mapping size errors
-during carving, so path-subset metrics and success ratings remain unverified. Force-based cutting,
-volume tearing, and biological predictions need independent evidence.
+during the event. The post-action audit matched all 50 frames against original triangle identity.
+Reward, centerline scores, force-based cutting, volume tearing, and biological predictions need
+independent evidence.
 
 ## Resume on Windows
 
@@ -44,6 +46,11 @@ Open [local Studio](http://127.0.0.1:8765). One simulator session is active per 
 the current browser capture in memory. Export before a reset or reload to retain the trajectory.
 An export intended for a physics rerun must begin with a fresh Studio reset.
 
+The **Anatomy** tab uses the local atlas pack. See [M4 build commands](M4_ANATOMY_STUDIO.md#build-and-run-on-the-omen)
+to regenerate the meshes and load-test artifact with the optional atlas dependency group. Start
+Studio after building the pack so the server can open its label volume and verify the provenance
+of the optional CA1 response.
+
 With the server running, the browser verification uses installed Microsoft Edge and Playwright's
 recording utility. Run these from the repository root in another PowerShell window:
 
@@ -51,6 +58,7 @@ recording utility. Run these from the repository root in another PowerShell wind
 $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path (Get-Location) '.cache/playwright'
 npm.cmd --prefix studio exec -- playwright install ffmpeg
 npm.cmd --prefix studio test
+npm.cmd --prefix studio run test:atlas
 pwsh -NoProfile -File simulator/windows.ps1 replay -Trace artifacts/studio/studio-trace.json -Output artifacts/studio-replay
 ```
 
@@ -66,6 +74,11 @@ invoked interpreter. Use `simulator/windows.ps1 smoke` to check the isolated run
   exported trace. `artifacts/studio-replay/` contains the independent rerun.
 - `data/allen-ccf2017/` contains the pinned annotation and graph. `artifacts/ccf-2017/` contains
   the provenance report and local labeled slice.
+- `artifacts/atlas/` contains the reconstructed surfaces, checked annotation array, and manifest.
+  `artifacts/m4/` contains the tetrahedral scaffold, SOFA load test, and topology audit.
+- `artifacts/m4-final/` contains the Atlas Studio screenshots and the combined anatomy and SOFA
+  recording. `artifacts/m4-mechanics-regression/` contains the separate Mechanics regression
+  capture. Review Allen's terms for the intended use of atlas-derived media.
 
 Generated artifacts, runtime downloads, and annotation data are intentionally excluded from Git.
 Preserve the license and provenance records when considering public release or demos. The previous
@@ -73,9 +86,9 @@ ThinkPad handoff remains in repository history at `4c23c78`.
 
 ## Next acceptance task
 
-Start M4 with a small labeled mouse-brain ROI such as Field CA1 (Allen ID 382). Extract a reproducible
-surface from the checked annotation, preserving hemisphere, physical spacing, and atlas axes.
-Measure component count, bounds, manifold and boundary quality, and source-to-mesh correspondence.
-Inspect the surface and label in Studio as reconstructed atlas anatomy. Then build a documented
-simulator-ready volume for that ROI and report its mechanical assumptions and stability separately.
-The synthetic baseline is the regression check while the anatomy pipeline changes.
+Start M5 with a bounded virtual probe contacting the verified left CA1 scaffold. Record approach,
+surface contact, reaction force, displacement, and release in SOFA, with zero-load and known-load
+controls. Check sensitivity to mesh spacing, timestep, and the stated material assumptions before
+interpreting contact outcomes. Keep Studio's reference-geometry and simulated-response views distinct.
+MuJoCo is a candidate for a future articulated organism or robotics benchmark. The next interaction
+work uses the existing SOFA environment and the audited synthetic baseline as a regression check.

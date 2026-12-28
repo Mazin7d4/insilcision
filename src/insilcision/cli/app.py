@@ -85,15 +85,15 @@ def status(
     checks = collect_checks()
     payload = {
         "version": __version__,
-        "overall_completion_percent": 38.0,
-        "active_milestone": "M4 - Anatomical mesh and simulation integration",
+        "overall_completion_percent": 47.0,
+        "active_milestone": "M5 - Deformable mechanics and tool contact",
         "core_ready": core_is_ready(checks),
         "simulator_ready": simulator_is_ready(checks),
         "validation_level": 2,
-        "validation_scope": "Physical instrument motion and primary surface removal in M1",
+        "validation_scope": "Primary surface removal in M1 and uncalibrated CA1 loading in M4",
         "latest_verified_date": "2026-12-28",
         "next_acceptance_criterion": (
-            "Extract an atlas-aligned mouse-brain region mesh and verify its geometry in Studio."
+            "Establish reproducible virtual probe contact and measure force and displacement."
         ),
     }
     if as_json:

@@ -63,3 +63,12 @@ and vertex positions from SOFA and renders a procedural instrument proxy from ac
 pose and jaw-tip data. Local sequential requests are sufficient for this measured experiment.
 Captured frames can be scrubbed in Studio and verified by independently rerunning exported actions.
 
+## Articulated-model candidate
+
+SOFA remains the backend for deformable tissue and surgical mechanics. Review MuJoCo when an
+articulated organism, tendon or actuator model, or robotics-policy benchmark has defined inputs
+and independent reference checks. A pilot should use an isolated runtime and emit the same
+experiment provenance, units, actions, and evidence levels for Bench and Studio. Adoption depends
+on compatibility, licensing, measured performance on the Omen, and comparison with a reproducible
+baseline. [MuJoCo engine overview](https://mujoco.readthedocs.io/en/stable/)
+

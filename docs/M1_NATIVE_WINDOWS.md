@@ -54,3 +54,6 @@ acceptance run verifies the primary triangle buffer directly, checking indices, 
 surface counts and time progression. Path-subset counts, precision scores, and reward-based
 completion remain unverified. This is scenario-level simulation verification of surface removal.
 Forces, fracture mechanics and biological predictive behavior require separate validation.
+
+The later M4 audit verified exact subset membership after each action in this baseline.
+[Topology audit and remaining scope](M4_ANATOMY_STUDIO.md#synthetic-cutting-topology-diagnostics)

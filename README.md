@@ -7,9 +7,9 @@ tissue, and comparing reproducible experiments. Each experiment records the prov
 anatomy, mechanics, controls, measurements, uncertainty, and validation. All instrument control
 is restricted to simulation.
 
-> Native Windows runs the pinned SOFA_ENV synthetic-sheet experiment. In Studio you can move
-> virtual scissors, inspect the live surface, and replay a measured run. This scene uses
-> surface-element removal and has no experimental or biological validation.
+> Studio runs locally on Windows. The Anatomy lab combines Allen CCF mouse-brain surfaces and
+> source slices with a recorded SOFA elastic load test. The Mechanics lab provides the live
+> synthetic precision-cutting experiment and replay.
 
 ## 1. Project mission and research objectives
 
@@ -81,9 +81,12 @@ On 2026-12-28, native Windows loaded SOFA and ran the upstream controllable-sphe
 precision-cutting experiment. The recorded baseline moved the physical instrument 45.22 mm
 and removed 28 of 3,042 surface triangles over 245 physics steps. Two runs produced byte-identical
 state traces. Edge exercised real Studio controls, measurements, orbit, export, replay, and reset.
-The Allen mouse-brain annotation was verified separately and supports local labeled coronal inspection.
-Anatomical surface reconstruction, calibrated contact and cutting, benchmark results, and biological
-claims remain open. [M1 evidence](docs/M1_NATIVE_WINDOWS.md) [Allen annotation evidence](docs/CCF_2017.md)
+Studio also displays eight reconstructed Allen mouse-brain regions, with isolation, hemisphere
+controls, source-label lookup and three orthogonal cutaways. A 9,102-tetrahedron left Field CA1
+scaffold ran a bounded elastic test in SOFA. Studio displays the measured frames and keeps the
+assumed material parameters visible. Calibrated contact and cutting, benchmark results, and
+biological predictions remain open. [M1 evidence](docs/M1_NATIVE_WINDOWS.md)
+[Allen annotation evidence](docs/CCF_2017.md) [M4 evidence](docs/M4_ANATOMY_STUDIO.md)
 
 ## 5. Scientific limitations and validation status
 
@@ -94,10 +97,11 @@ InSilcision uses four evidence levels:
 3. **Experimental validation:** mechanics or cutting agree with independent measurements and uncertainty.
 4. **Biological predictive validation:** predicted consequences agree with independent biological studies.
 
-The CLI and browser interactions have Level 1 evidence. The M1 synthetic sheet has Level 2 evidence
-for the observed time progression, instrument motion, and primary surface removal. SOFA_ENV precision
-cutting uses `SofaCarving`. Path-subset diagnostics remain open, and the scene has no calibrated
-tissue-fracture model. Official
+The CLI and browser interactions have Level 1 evidence. The M1 synthetic sheet and the M4
+elastic scaffold have Level 2 evidence scoped to their measured runs. SOFA_ENV precision
+cutting uses `SofaCarving`. Post-action path and off-path subsets matched primary surface
+membership at all 50 audited frames. Reward and centerline scores require separate verification.
+Official
 SOFA documentation describes tetrahedral volume tearing as work in progress (TRL 3). The Allen CCFv3 is a
 population reference atlas, not an individual animal and not a mechanics dataset. Unknown properties remain
 unknown; geometry alone cannot establish recovery, treatment effects, physiology, or biological fidelity.
@@ -106,9 +110,11 @@ unknown; geometry alone cannot establish recovery, treatment effects, physiology
 
 The lightweight core is Python 3.11+ with Typer and Pydantic, managed by `uv`. It runs independently
 of the simulator binaries. The native Windows simulator uses SOFA + SofaPython3 v24.06 and pinned
-SOFA_ENV in an isolated Python 3.10.15 environment. Studio uses Three.js to render measured geometry
-from that runtime, including vertex positions, surviving triangle connectivity, and physical instrument pose.
-NVIDIA Medical Physics Simulation remains a future alternative backend.
+SOFA_ENV in an isolated Python 3.10.15 environment. Studio uses Three.js for atlas geometry,
+axial label data and simulation state. The optional `atlas` dependency group builds anatomical
+geometry. SOFA remains the surgical and deformable mechanics backend. MuJoCo is a future
+candidate for articulated organism biomechanics, robotics, and agent benchmarks.
+[Backend decision](docs/adr/0001-simulation-foundation.md)
 See [ADR 0001](docs/adr/0001-simulation-foundation.md) and [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## 7. Installation and supported environments
@@ -130,7 +136,9 @@ pwsh -NoProfile -File simulator/windows.ps1 studio
 ```
 
 Open [Studio on loopback](http://127.0.0.1:8765). Use a WebGL 2 browser. Studio serves one local
-experiment session and starts at the seeded reset state.
+experiment session and starts at the seeded reset state. Build the local atlas pack and optional
+SOFA response for the [Anatomy lab](http://127.0.0.1:8765/atlas) using the
+[M4 reproduction commands](docs/M4_ANATOMY_STUDIO.md#build-and-run-on-the-omen).
 
 ## 8. CLI command reference
 
@@ -174,7 +182,7 @@ Dates identify observed evidence.
 | M1 — Working upstream surgical simulation (12%) | VERIFIED / 100% | Pinned headless task runs in an isolated environment. Measure instrument motion, time, and primary surface response, persist traces and reproduce the run | [Native Omen evidence](docs/M1_NATIVE_WINDOWS.md) | Path-subset diagnostics constrain interpretation | 2026-12-28 |
 | M2 — First interactive Studio experiment (8%) | VERIFIED / 100% | Bounded reset/observe/act/step/terminate/measure/replay adapter and scripted baseline, live 3D surface, browser-tested controls and export, independent rerun of exported actions | Live browser session and capture verified. All 50 exported frames matched a fresh SOFA rerun | Single local session | 2026-12-28 |
 | M3 — Biological data ingestion and validation (8%) | VERIFIED / 100% | Official Allen files fetched externally. Verify checksums, permitted uses, orientation, spacing, units, labels, transforms, and a labeled slice preview | [CCF 2017 verification](docs/CCF_2017.md). 77,045,760 voxels and 671 nonzero labels, with browser-tested coronal lookup | Publishing atlas-derived media requires channel-specific terms review | 2026-12-28 |
-| M4 — Anatomical mesh and simulation integration (9%) | NOT STARTED / 0% | Reproducible labeled mouse-brain region mesh passes scale/orientation/quality checks, browses in Studio, and executes in the simulator | None | M2, M3 | 2026-11-07 |
+| M4 — Anatomical mesh and simulation integration (9%) | VERIFIED / 100% | Reproducible labeled mouse-brain region mesh passes scale/orientation/quality checks, browses in Studio, and executes in the simulator | [Atlas surfaces, orthogonal cutaways, checked CA1 solid and native elastic load test](docs/M4_ANATOMY_STUDIO.md) | Material calibration and physical tool contact belong to M5 | 2026-12-28 |
 | M5 — Deformable mechanics and tool contact (9%) | NOT STARTED / 0% | Documented constitutive model, stable solver/contact, measured forces/displacements, and Studio overlays with sensitivity diagnostics | None | M4 and material data | 2026-11-07 |
 | M6 — Physically meaningful cutting and calibration (10%) | NOT STARTED / 0% | Topology/separation method plus force/outcome comparison to independent measurements with uncertainty | None | SOFA volume tearing is WIP; carving deletion is insufficient; data needed | 2026-11-07 |
 | M7 — Autonomous instrument-control environment (7%) | NOT STARTED / 0% | Bounded Gymnasium-compatible control, deterministic seeds/resets, termination, observations, baseline | None | M2, M5 | 2026-11-07 |
@@ -186,13 +194,16 @@ Dates identify observed evidence.
 
 ## 12. Overall completion percentage
 
-**38.0% as of 2026-12-28.** M0–M3 pass their weighted acceptance criteria. The percentage
+**47.0% as of 2026-12-28.** M0–M4 pass their weighted acceptance criteria. The percentage
 measures project scope, with scientific validation reported separately.
 
 ## 13. Known blockers and technical debt
 
-- SOFA v24.06 logs subset mapping size errors during element removal. Verify those mappings before
-  using path-specific counts or upstream reward as an experimental measure.
+- SOFA v24.06 logs subset mapping size errors while dispatching removal notifications. Reciprocal
+  maps and face identity were checked after each action in the fixed baseline. Audit new traces
+  and the upstream scoring code before using path-completion rates as experimental outcomes.
+- Three atlas display surfaces have nonmanifold edges. Use the separately checked CA1 scaffold
+  for the M4 elastic test. Each new anatomical simulation volume needs its own quality checks.
 - The native baseline is pinned to SOFA v24.06 and Python 3.10. Later runtime upgrades require
   repeating the smoke, baseline, and browser checks.
 - `SofaCarving` removes topology elements. Force-dependent cutting requires a calibrated model.
@@ -200,7 +211,8 @@ measures project scope, with scientific validation reported separately.
 - Final InSilcision public license awaits ownership and plugin/dependency compatibility decisions.
 - Canonical transforms to other atlas or anatomical frames and redistribution terms for specific
   media channels remain open.
-- CI currently verifies only the lightweight core; simulator CI must use a real runtime, never a mock.
+- CI checks the core and analytic geometry fixtures. Native simulator and browser evidence is
+  reproduced on the Omen.
 
 ## 14. Research roadmap and future extensions
 
@@ -225,7 +237,7 @@ hashes, simulator revisions, parameters, seeds, and required citations/notices.
 
 The M0 CLI, tests, CI, licenses, and audit were established on 2026-11-08. On 2026-12-28 the Omen
 verified the isolated native simulator, its headless baseline, a browser-operated 3D experiment,
-and local Allen CCF annotation ingestion.
+Allen CCF annotation ingestion, and anatomy browsing with a measured SOFA load test.
 See the [development handoff](docs/DEVELOPMENT_HANDOFF.md) for commands, evidence locations,
 and the next acceptance task.
 
