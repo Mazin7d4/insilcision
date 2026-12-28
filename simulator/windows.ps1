@@ -1,9 +1,10 @@
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('setup', 'smoke', 'experiment', 'replay', 'studio')]
+    [ValidateSet('setup', 'smoke', 'experiment', 'replay', 'studio', 'topology', 'ca1')]
     [string]$Mode,
     [string]$Output,
     [string]$Trace,
+    [string]$Volume,
     [ValidateRange(1, 65535)]
     [int]$Port = 8765
 )
@@ -95,6 +96,13 @@ if ($Mode -eq 'smoke') {
     if (!$Trace) { throw 'Pass an exported Studio JSON file with -Trace.' }
     if (!$Output) { $Output = 'artifacts/studio-replay' }
     & $python (Join-Path $PSScriptRoot 'experiment.py') --replay $Trace --output $Output
+} elseif ($Mode -eq 'topology') {
+    if (!$Output) { $Output = 'artifacts/m4/topology-audit.json' }
+    & $python (Join-Path $PSScriptRoot 'topology_audit.py') $Output
+} elseif ($Mode -eq 'ca1') {
+    if (!$Volume) { $Volume = 'artifacts/m4/ca1-volume.npz' }
+    if (!$Output) { $Output = 'artifacts/m4/ca1-fem' }
+    & $python (Join-Path $PSScriptRoot 'ca1_fem.py') $Volume $Output
 } else {
     & $python (Join-Path $PSScriptRoot 'serve.py') --port $Port
 }

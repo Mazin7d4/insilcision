@@ -41,6 +41,15 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   letter-spacing: -.045em;
 }
 .brand-studio { color: var(--muted); font-weight: 350; }
+.lab-nav { display: flex; gap: 5px; align-items: center; }
+.lab-nav a {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 5px;
+  text-decoration: none;
+}
+.lab-nav a[aria-current="page"], .lab-nav a:hover { color: var(--paper); background: #283b30; }
 .mark {
   width: 16px;
   height: 20px;
@@ -214,6 +223,8 @@ dd { margin: 0; white-space: nowrap; font: 11px var(--mono); }
   .masthead { min-height: 52px; }
   .identity { font-size: 17px; gap: 6px; }
   .connection { font-size: 9px; }
+  .lab-nav a { font-size: 10px; padding-inline: 5px; }
+  .masthead:has(.lab-nav) { flex-wrap: wrap; padding-block: 7px; }
   .console { display: block; }
   .console-section + .console-section { border-top: 1px solid var(--line); border-left: 0; }
   .transport-buttons { width: 100%; }

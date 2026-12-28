@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test": "node verify.mjs"
+    "test": "node verify.mjs",
+    "test:atlas": "node verify-atlas.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",

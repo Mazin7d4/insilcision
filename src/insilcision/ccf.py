@@ -110,7 +110,12 @@ def read_structures(path: Path) -> dict[int, dict]:
         if label in structures or len(color) != 6:
             raise ValueError(f"Invalid ontology entry for structure {label}.")
         rgb = list(bytes.fromhex(color))
-        structures[label] = {"name": node["name"], "acronym": node["acronym"], "rgb": rgb}
+        structures[label] = {
+            "name": node["name"],
+            "acronym": node["acronym"],
+            "rgb": rgb,
+            "parent": node["parent_structure_id"],
+        }
         pending.extend(node["children"])
     return structures
 
@@ -125,14 +130,18 @@ def coronal_slice(voxels: array, sizes: tuple[int, int, int], index: int) -> arr
     )
 
 
-def verify_ccf(input_dir: Path, output_dir: Path, index: int) -> dict:
-    if not 0 <= index < SIZES[0]:
-        raise ValueError(f"Coronal slice must be between 0 and {SIZES[0] - 1}.")
+def verify_inputs(input_dir: Path) -> None:
     for name, (_, digest) in INPUTS.items():
         with (input_dir / name).open("rb") as source:
             actual_digest = hashlib.file_digest(source, "sha256").hexdigest()
         if actual_digest != digest:
             raise ValueError(f"{name} SHA-256 differs from the verified snapshot.")
+
+
+def verify_ccf(input_dir: Path, output_dir: Path, index: int) -> dict:
+    if not 0 <= index < SIZES[0]:
+        raise ValueError(f"Coronal slice must be between 0 and {SIZES[0] - 1}.")
+    verify_inputs(input_dir)
     header, voxels = read_annotation(input_dir / ANNOTATION)
     structures = read_structures(input_dir / STRUCTURES)
     ids = set(voxels) - {0}

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101916">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/studio.css">
+  <link rel="stylesheet" href="/atlas.css">
+  <title>Mouse brain atlas · InSilcision Studio</title>
+  <script type="importmap">{"imports":{"three":"/three/three.module.js"}}</script>
+  <script type="module" src="/atlas.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="identity" href="/atlas" aria-label="InSilcision Studio home">
+      <span class="mark" aria-hidden="true"></span>
+      <b>InSilcision</b><span class="brand-studio">Studio</span>
+    </a>
+    <nav class="lab-nav" aria-label="Laboratories">
+      <a href="/atlas" aria-current="page">Anatomy</a><a href="/">Mechanics</a>
+    </nav>
+    <div class="connection" id="atlas-connection"><span></span><output id="atlas-source">Loading atlas pack</output></div>
+  </header>
+  <main class="atlas">
+    <div class="introduction atlas-intro">
+      <div>
+        <p class="label">ANATOMY LAB / ALLEN CCF</p>
+        <h1>Mouse brain atlas</h1>
+      </div>
+      <p class="description">Explore reconstructed regions and inspect the original annotation on three anatomical planes.</p>
+    </div>
+    <div class="atlas-workbench">
+      <section class="view atlas-stage" aria-label="3D mouse brain">
+        <div class="viewport" id="atlas-viewport"></div>
+        <div class="overlays">
+          <div class="view-id"><span class="view-dot"></span> <span id="scene-mode">ATLAS SURFACES</span></div>
+          <div class="view-controls" aria-label="3D view controls">
+            <button id="atlas-context" type="button" aria-pressed="true">Context</button>
+            <button id="atlas-plane" type="button" aria-pressed="false">Plane</button>
+            <button id="atlas-clip" type="button" aria-pressed="false">Cutaway</button>
+            <button id="atlas-home" type="button">Home</button>
+          </div>
+        </div>
+        <div class="atlas-selection">
+          <p class="label" id="region-family">CURATED REGIONS</p>
+          <h2 id="region-title">Select a structure</h2>
+          <p id="region-detail"></p>
+        </div>
+        <div class="view-foot">
+          <span>Drag to orbit · Scroll to zoom</span>
+          <span>Drag with two fingers or right button to pan</span>
+        </div>
+        <button id="response-toggle" class="response-toggle" type="button" aria-pressed="false" hidden>SOFA load test</button>
+        <div class="view-message" id="atlas-message" role="status">Loading reconstructed geometry…</div>
+      </section>
+      <aside class="atlas-console" aria-label="Anatomy controls">
+        <section class="atlas-panel">
+          <div class="panel-title">
+            <h2>Regions</h2>
+            <div class="region-visibility" role="group" aria-label="Region visibility">
+              <button id="atlas-all" type="button" aria-pressed="false" aria-label="Show all regions">All regions</button>
+              <button id="isolate" type="button" aria-pressed="false">Isolate</button>
+            </div>
+          </div>
+          <div id="region-list" class="region-list" aria-label="Available region surfaces"></div>
+          <div class="hemisphere-controls">
+            <span>Hemisphere</span>
+            <div role="group" aria-label="Visible hemisphere">
+              <button type="button" data-side="both" aria-pressed="true">Both</button>
+              <button type="button" data-side="left" aria-pressed="false">Left</button>
+              <button type="button" data-side="right" aria-pressed="false">Right</button>
+            </div>
+          </div>
+        </section>
+        <section class="atlas-panel section-panel">
+          <div class="panel-title">
+            <h2>Cross-section</h2>
+            <output id="slice-position">—</output>
+          </div>
+          <div class="section-controls" role="group" aria-label="Section plane">
+            <button type="button" data-plane="coronal" aria-pressed="true">Coronal</button>
+            <button type="button" data-plane="horizontal" aria-pressed="false">Horizontal</button>
+            <button type="button" data-plane="sagittal" aria-pressed="false">Sagittal</button>
+          </div>
+          <div class="section-frame">
+            <span class="section-direction section-top" id="section-top"></span>
+            <span class="section-direction section-left" id="section-left"></span>
+            <canvas id="section-canvas" tabindex="0" aria-label="Atlas slice. Point to a label or use arrow keys."></canvas>
+            <span class="section-direction section-right" id="section-right"></span>
+            <span class="section-direction section-bottom" id="section-bottom"></span>
+          </div>
+          <input id="slice-index" type="range" aria-label="Slice index" min="0" max="527" value="286" disabled>
+          <div class="voxel-readout">
+            <i id="voxel-color"></i>
+            <div><strong id="voxel-label">Point to inspect a label</strong><small id="voxel-position">Source annotation · 25 µm</small></div>
+          </div>
+        </section>
+        <section class="atlas-panel response-panel" id="response-panel" hidden>
+          <p class="label">LEFT FIELD CA1 / SOFA</p>
+          <h2>Elastic load test</h2>
+          <p>Inspect measured rest, held-load, and released states of the atlas-derived tetrahedral scaffold.</p>
+          <div class="section-controls" role="group" aria-label="Measured load-test state">
+            <button type="button" data-response-frame="rest" aria-pressed="false">Rest</button>
+            <button type="button" data-response-frame="held" aria-pressed="true">Held</button>
+            <button type="button" data-response-frame="released" aria-pressed="false">Released</button>
+          </div>
+          <dl>
+            <div><dt>Maximum displacement</dt><dd id="response-displacement">—</dd></div>
+            <div><dt>Applied load</dt><dd id="response-load">—</dd></div>
+            <div><dt>Assumed Young's modulus</dt><dd id="response-modulus">—</dd></div>
+            <div><dt>Tetrahedra</dt><dd id="response-elements">—</dd></div>
+          </dl>
+          <div class="response-legend"><span>Fixed nodes</span><span>Loaded nodes</span></div>
+          <p>Uncalibrated elastic model. Colors indicate displacement from the rest shape.</p>
+        </section>
+      </aside>
+    </div>
+    <div class="status-line atlas-footer">
+      <p id="atlas-status" role="status">Connecting to the local atlas.</p>
+      <p>Population reference anatomy · Allen Institute. <a href="https://doi.org/10.1016/j.cell.2020.04.007">Reference</a> · <a href="https://download.alleninstitute.org/informatics-archive/current-release/mouse_ccf/annotation/ccf_2017/annotation_25.nrrd">Annotation</a></p>
+    </div>
+  </main>
+</body>
+</html>

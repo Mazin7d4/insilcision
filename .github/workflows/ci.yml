@@ -19,7 +19,7 @@ jobs:
           version: "0.11.29"
           python-version: "3.11"
           enable-cache: true
-      - run: uv sync --frozen --dev
+      - run: uv sync --locked --dev --group atlas
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest

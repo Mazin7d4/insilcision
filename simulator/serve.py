@@ -8,11 +8,16 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from atlas import AtlasPack
 from precision import BASELINE, CONFIG, PrecisionSession, action_vector
 
 STUDIO = Path(__file__).resolve().parents[1] / "studio"
 STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
+    "/atlas": ("atlas.html", "text/html; charset=utf-8"),
+    "/atlas.css": ("atlas.css", "text/css; charset=utf-8"),
+    "/atlas.js": ("atlas.js", "text/javascript; charset=utf-8"),
+    "/atlas-view.js": ("atlas-view.js", "text/javascript; charset=utf-8"),
     "/studio.css": ("studio.css", "text/css; charset=utf-8"),
     "/studio.js": ("studio.js", "text/javascript; charset=utf-8"),
     "/viewport.js": ("viewport.js", "text/javascript; charset=utf-8"),
@@ -70,22 +75,30 @@ class Lab:
         return {"run": self.run, "state": self.current}
 
 
-def serve(port: int) -> None:
+def serve(port: int, atlas_dir: Path, ca1_response: Path) -> None:
     if not all((STUDIO / file).is_file() for file, _ in STATIC.values()):
         raise SystemExit("Studio assets are missing. Run npm ci in the studio directory.")
 
     lab = Lab()
+    atlas = AtlasPack(atlas_dir, ca1_response) if (atlas_dir / "manifest.json").is_file() else None
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     class Handler(BaseHTTPRequestHandler):
-        def send(self, status: HTTPStatus, kind: str, body: bytes) -> None:
+        def send(
+            self, status: HTTPStatus, kind: str, body: bytes, *, encoded: bool = False
+        ) -> None:
             self.send_response(status)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            if encoded:
+                self.send_header("Content-Encoding", "gzip")
             self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+                return
 
         def json(self, status: HTTPStatus, data: dict) -> None:
             body = json.dumps(data, allow_nan=False, separators=(",", ":")).encode()
@@ -99,8 +112,37 @@ def serve(port: int) -> None:
                 self.send(HTTPStatus.OK, mime, (STUDIO / file).read_bytes())
             elif self.path == "/api/state":
                 self.call(lab.state)
+            elif self.path == "/api/atlas" or self.path.startswith("/api/atlas/"):
+                self.atlas_data()
             else:
                 self.json(HTTPStatus.NOT_FOUND, {"error": "Unknown route."})
+
+        def atlas_data(self) -> None:
+            if atlas is None:
+                self.json(
+                    HTTPStatus.SERVICE_UNAVAILABLE,
+                    {"error": "Build the local Allen atlas pack and restart Studio."},
+                )
+                return
+            try:
+                match self.path.split("/")[3:]:
+                    case []:
+                        self.json(HTTPStatus.OK, atlas.manifest)
+                        return
+                    case ["surface", identifier]:
+                        payload = atlas.surface(int(identifier))
+                    case ["response"] if atlas.response is not None:
+                        payload = atlas.response
+                    case ["section", plane, index]:
+                        payload = atlas.section(plane, int(index))
+                    case _:
+                        raise KeyError("Unknown atlas resource.")
+            except (KeyError, FileNotFoundError):
+                self.json(HTTPStatus.NOT_FOUND, {"error": "Unknown atlas resource."})
+            except ValueError as error:
+                self.json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
+            else:
+                self.send(HTTPStatus.OK, "application/octet-stream", payload, encoded=True)
 
         def do_POST(self) -> None:
             host = self.headers.get("Host")
@@ -159,4 +201,9 @@ def serve(port: int) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
-    serve(parser.parse_args().port)
+    parser.add_argument("--atlas", type=Path, default=STUDIO.parent / "artifacts/atlas")
+    parser.add_argument(
+        "--ca1-response", type=Path, default=STUDIO.parent / "artifacts/m4/ca1-fem/studio.json"
+    )
+    options = parser.parse_args()
+    serve(options.port, options.atlas, options.ca1_response)
