@@ -1,0 +1,16 @@
+{
+  "name": "insilcision-studio",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node verify.mjs"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

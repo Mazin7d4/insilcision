@@ -48,3 +48,18 @@ automatic Windows installer is not a verified path. M1 must use either a manuall
 3.10 environment or demonstrate SOFA_ENV compatibility with v26.06/Python 3.12. The choice must be executed
 and tested before it becomes an installation instruction.
 
+## Native Windows result, 2026-12-28
+
+The Omen verified the SOFA v24.06.00 Win64 ZIP and isolated CPython 3.10.15 against the pinned
+SOFA_ENV checkout with two small compatibility corrections. This setup is the selected Omen
+development environment. It uses headless CPU physics and keeps the core CLI in a separate Python
+environment. The measured result, reproducible setup, and subset-mapping limitations are documented
+in [M1 native Windows reproduction](../M1_NATIVE_WINDOWS.md).
+
+The first Studio slice uses a loopback HTTP service within the isolated simulator process. UI
+commands and measurements go through the same session interface as the headless baseline.
+Three.js handles camera and presentation. The viewer receives the current surface connectivity
+and vertex positions from SOFA and renders a procedural instrument proxy from actual simulator
+pose and jaw-tip data. Local sequential requests are sufficient for this measured experiment.
+Captured frames can be scrubbed in Studio and verified by independently rerunning exported actions.
+

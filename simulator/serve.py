@@ -1,0 +1,162 @@
+"""Serve Studio and the local precision-cutting session on loopback."""
+
+import argparse
+import json
+import traceback
+from concurrent.futures import ThreadPoolExecutor
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from precision import BASELINE, CONFIG, PrecisionSession, action_vector
+
+STUDIO = Path(__file__).resolve().parents[1] / "studio"
+STATIC = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/studio.css": ("studio.css", "text/css; charset=utf-8"),
+    "/studio.js": ("studio.js", "text/javascript; charset=utf-8"),
+    "/viewport.js": ("viewport.js", "text/javascript; charset=utf-8"),
+    "/three/three.module.js": ("node_modules/three/build/three.module.js", "text/javascript"),
+    "/three/three.core.js": ("node_modules/three/build/three.core.js", "text/javascript"),
+    "/three/OrbitControls.js": (
+        "node_modules/three/examples/jsm/controls/OrbitControls.js",
+        "text/javascript",
+    ),
+}
+MAX_FRAMES = 240
+
+
+class Conflict(Exception):
+    pass
+
+
+class Lab:
+    def __init__(self) -> None:
+        self.session = PrecisionSession()
+        self.run = 0
+        self.current = None
+
+    def reset(self) -> dict:
+        self.current = None
+        state = self.session.reset()
+        self.run += 1
+        self.current = state
+        return self.state()
+
+    def state(self) -> dict:
+        if self.current is None:
+            raise Conflict("The simulator needs a reset.")
+        return {
+            "run": self.run,
+            "state": self.current,
+            "path": self.session.reference_path,
+            "config": CONFIG,
+            "baseline": BASELINE,
+            "max_frames": MAX_FRAMES,
+        }
+
+    def step(self, request: dict) -> dict:
+        action = request.get("action")
+        action_vector(action)
+        if self.current is None or (request.get("run"), request.get("frame")) != (
+            self.run,
+            self.current["frame"],
+        ):
+            raise Conflict("The session changed. Reload Studio or reset to start a new run.")
+        if self.current["finished"] or self.current["frame"] >= MAX_FRAMES:
+            raise Conflict("The run is complete. Reset to continue.")
+        self.current = None
+        self.current = self.session.step(action)
+        return {"run": self.run, "state": self.current}
+
+
+def serve(port: int) -> None:
+    if not all((STUDIO / file).is_file() for file, _ in STATIC.values()):
+        raise SystemExit("Studio assets are missing. Run npm ci in the studio directory.")
+
+    lab = Lab()
+    hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+
+    class Handler(BaseHTTPRequestHandler):
+        def send(self, status: HTTPStatus, kind: str, body: bytes) -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def json(self, status: HTTPStatus, data: dict) -> None:
+            body = json.dumps(data, allow_nan=False, separators=(",", ":")).encode()
+            self.send(status, "application/json", body)
+
+        def do_GET(self) -> None:
+            if self.headers.get("Host") not in hosts:
+                self.json(HTTPStatus.FORBIDDEN, {"error": "Studio requires a loopback host."})
+            elif self.path in STATIC:
+                file, mime = STATIC[self.path]
+                self.send(HTTPStatus.OK, mime, (STUDIO / file).read_bytes())
+            elif self.path == "/api/state":
+                self.call(lab.state)
+            else:
+                self.json(HTTPStatus.NOT_FOUND, {"error": "Unknown route."})
+
+        def do_POST(self) -> None:
+            host = self.headers.get("Host")
+            if host not in hosts or self.headers.get("Origin") not in (None, f"http://{host}"):
+                self.json(HTTPStatus.FORBIDDEN, {"error": "Studio only accepts local actions."})
+                return
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 1024 or self.headers.get_content_type() != "application/json":
+                    raise ValueError("Expected a JSON object of at most 1024 bytes.")
+                self.connection.settimeout(5)
+                request = json.loads(self.rfile.read(size))
+                if not isinstance(request, dict):
+                    raise ValueError("Expected a JSON object.")
+            except (TimeoutError, ValueError) as error:
+                self.json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
+                return
+            if self.path == "/api/step":
+                self.call(lab.step, request)
+            elif self.path == "/api/reset":
+                self.call(lab.reset)
+            else:
+                self.json(HTTPStatus.NOT_FOUND, {"error": "Unknown route."})
+
+        def call(self, operation, *args) -> None:
+            try:
+                data = worker.submit(operation, *args).result()
+            except Conflict as error:
+                self.json(HTTPStatus.CONFLICT, {"error": str(error)})
+            except ValueError as error:
+                self.json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
+            except Exception:
+                traceback.print_exc()
+                self.json(
+                    HTTPStatus.INTERNAL_SERVER_ERROR,
+                    {"error": "SOFA could not advance. Reset the scene or inspect the server log."},
+                )
+            else:
+                self.json(HTTPStatus.OK, data)
+
+    # SOFA scene operations always execute on one dedicated thread.
+    with (
+        ThreadPoolExecutor(max_workers=1) as worker,
+        ThreadingHTTPServer(("127.0.0.1", port), Handler) as http,
+    ):
+        worker.submit(lab.reset).result()
+        print(f"InSilcision Studio is ready at http://127.0.0.1:{port}", flush=True)
+        try:
+            http.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            worker.submit(lab.session.close).result()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=8765)
+    serve(parser.parse_args().port)

@@ -1,0 +1,12 @@
+diff --git a/sofa_env/scenes/precision_cutting/precision_cutting_env.py b/sofa_env/scenes/precision_cutting/precision_cutting_env.py
+index aa1f752..4ce51b4 100644
+--- a/sofa_env/scenes/precision_cutting/precision_cutting_env.py
++++ b/sofa_env/scenes/precision_cutting/precision_cutting_env.py
+@@ -382,6 +382,7 @@ class PrecisionCuttingEnv(SofaEnv):
+             self.tracking_point_indices_off_cutting_path = farthest_point_sampling(
+                 points=points_off_cutting_path,
+                 num_samples=min(self.num_tracking_points_off_cutting_path, len(points_off_cutting_path)),
++                rng=self.rng,
+             )
+ 
+         # State and workspace limits

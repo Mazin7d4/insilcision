@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101916">
+  <link rel="icon" href="data:,">
+  <title>Precision cutting · InSilcision Studio</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script type="importmap">{"imports":{"three":"/three/three.module.js"}}</script>
+  <script type="module" src="/studio.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="identity" href="/" aria-label="InSilcision Studio home">
+      <span class="mark" aria-hidden="true"></span>
+      <b>InSilcision</b><span class="brand-studio">Studio</span>
+    </a>
+    <div class="connection" id="connection"><span></span><output id="connection-text">Connecting to SOFA</output></div>
+  </header>
+  <main>
+    <div class="introduction">
+      <div>
+        <p class="label">MECHANICS LAB / PRECISION CUTTING</p>
+        <h1>Synthetic tissue sheet</h1>
+      </div>
+      <p class="description">Move the virtual scissors across a spring-mesh sheet and observe how its surface changes.</p>
+    </div>
+    <div class="lab">
+      <section class="view" aria-label="Specimen viewport">
+        <div class="viewport" id="viewport"></div>
+        <div class="overlays">
+          <div class="view-id"><span class="view-dot"></span> <span id="view-mode">LIVE SCENE</span></div>
+          <div class="view-controls" aria-label="Viewport settings">
+            <button id="guide" type="button" aria-pressed="true">Guide</button>
+            <button id="mesh" type="button" aria-pressed="false">Mesh</button>
+            <button id="home" type="button">Home view</button>
+          </div>
+        </div>
+        <div class="view-foot">
+          <span><i class="guide-dot"></i> Initial target path</span>
+          <span>Drag to orbit · Scroll to zoom</span>
+        </div>
+        <div class="view-message" id="view-message" role="status">Loading the SOFA scene…</div>
+      </section>
+      <aside class="console" aria-label="Experiment controls and measurements">
+        <section class="console-section">
+          <h2>Instrument</h2>
+          <div class="instrument-title"><span class="instrument-icon" aria-hidden="true">✂</span><div><strong>Virtual scissors</strong><small>Cartesian motion · 1 mm per command</small></div></div>
+          <div class="command-group" aria-label="Translation and jaw controls">
+            <div class="command"><span>X · Side</span><button data-action="-1,0,0,0" aria-label="Move left, X minus">−</button><button data-action="1,0,0,0" aria-label="Move right, X plus">+</button></div>
+            <div class="command"><span>Y · Advance</span><button data-action="0,-1,0,0" aria-label="Retract, Y minus">−</button><button data-action="0,1,0,0" aria-label="Advance, Y plus">+</button></div>
+            <div class="command"><span>Z · Height</span><button data-action="0,0,-1,0" aria-label="Lower, Z minus">−</button><button data-action="0,0,1,0" aria-label="Raise, Z plus">+</button></div>
+            <div class="command"><span>Jaw</span><button data-action="0,0,0,-1">Close</button><button data-action="0,0,0,1">Open</button></div>
+          </div>
+        </section>
+        <section class="console-section measurements">
+          <h2>Measurements</h2>
+          <div class="primary-measurement">
+            <output id="removed">–</output><span>Triangles<br>removed</span>
+          </div>
+          <dl>
+            <div><dt>Surface triangles</dt><dd id="remaining">–</dd></div>
+            <div><dt>Lowest surface Z</dt><dd id="depth">–</dd></div>
+            <div><dt>Jaw opening</dt><dd id="jaw">–</dd></div>
+            <div><dt>Tool tracking error</dt><dd id="tracking">–</dd></div>
+          </dl>
+        </section>
+      </aside>
+      <section class="transport" aria-label="Experiment timeline">
+        <div class="transport-buttons">
+          <button class="primary" type="button" id="baseline">Run baseline</button>
+          <button type="button" id="reset">Reset</button>
+          <button type="button" id="play" aria-label="Replay captured frames">Replay</button>
+        </div>
+        <input type="range" min="0" max="0" value="0" id="timeline" aria-label="Captured frames">
+        <output class="time" id="time">0.00 s</output>
+        <button type="button" id="live" hidden>Return to live</button>
+        <button type="button" id="export">Export trace</button>
+      </section>
+    </div>
+    <div class="status-line">
+      <p id="status" role="status">Connecting to the local simulator.</p>
+      <p>SOFA 24.06 · Surface carving · Simulation only</p>
+    </div>
+  </main>
+</body>
+</html>

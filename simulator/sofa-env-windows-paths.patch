@@ -1,0 +1,48 @@
+diff --git a/sofa_env/sofa_templates/loader.py b/sofa_env/sofa_templates/loader.py
+index b5c2d0f..8cc8207 100644
+--- a/sofa_env/sofa_templates/loader.py
++++ b/sofa_env/sofa_templates/loader.py
+@@ -1,6 +1,6 @@
+ import Sofa.Core
+ from typing import Union, Tuple
+-from pathlib import Path, PosixPath
++from pathlib import Path
+ 
+ LOADER_PLUGIN_LIST = ["Sofa.Component.IO.Mesh"]
+ 
+@@ -15,10 +15,7 @@ LOADER_INFOS = {
+ 
+ def check_file_path(file_path: Union[Path, str]) -> Path:
+     """Checks if file exists either as relative or absolute path and returns the valid one."""
+-    assert type(file_path) in (
+-        PosixPath,
+-        str,
+-    ), f"Please pass the path to the file as str or pathlib.Path. Received <<{type(file_path)}>>."
++    assert isinstance(file_path, (Path, str)), f"Please pass the path to the file as str or pathlib.Path. Received <<{type(file_path)}>>."
+ 
+     file_path = Path(file_path)
+ 
+@@ -42,10 +39,7 @@ def loader_for(file_path: Union[str, Path]) -> str:
+         >>> model.addObject(loader_for("liver.stl"), filename="liver.stl")
+ 
+     """
+-    assert type(file_path) in (
+-        PosixPath,
+-        str,
+-    ), f"Please pass the path to the file as str or pathlib.Path. Received <<{type(file_path)}>>."
++    assert isinstance(file_path, (Path, str)), f"Please pass the path to the file as str or pathlib.Path. Received <<{type(file_path)}>>."
+ 
+     file_path = check_file_path(file_path)
+     file_type = file_path.suffix
+@@ -78,10 +72,7 @@ def add_loader(
+         "MeshSTLLoader"
+     """
+ 
+-    assert type(file_path) in (
+-        PosixPath,
+-        str,
+-    ), f"Please pass the path to the file as str or pathlib.Path. Received <<{type(file_path)}>>."
++    assert isinstance(file_path, (Path, str)), f"Please pass the path to the file as str or pathlib.Path. Received <<{type(file_path)}>>."
+ 
+     file_path = check_file_path(file_path)
+     file_type = file_path.suffix
