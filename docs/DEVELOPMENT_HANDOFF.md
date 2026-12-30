@@ -53,7 +53,8 @@ An export intended for a physics rerun must begin with a fresh Studio reset.
 The **Anatomy** tab uses the local atlas pack. See [M4 build commands](M4_ANATOMY_STUDIO.md#build-and-run-on-the-omen)
 to regenerate the meshes and load-test artifact with the optional atlas dependency group. Start
 Studio after building the pack so the server can open its label volume and verify the provenance
-of the optional CA1 response.
+of the optional CA1 response. The local server reads the 294 MiB annotation into memory once.
+This avoids Windows paging stalls when extracting slices from the Fortran-order label file.
 
 The **Probe** tab needs the verified 225 µm scaffold in `artifacts/m5/ca1-probe-volume.npz`.
 It uses the same native runtime on demand, with one virtual instrument axis and explicit

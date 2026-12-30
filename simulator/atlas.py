@@ -17,9 +17,11 @@ class AtlasPack:
         self.manifest = json.loads(manifest_bytes)
         if self.manifest["schema"] != 1:
             raise ValueError("Unsupported atlas pack version. Rebuild the local pack.")
-        self.volume = np.load(root / "labels.npy", mmap_mode="r", allow_pickle=False)
+        # Strided slices can fault across the entire Fortran-order file on Windows.
+        self.volume = np.load(root / "labels.npy", allow_pickle=False)
         if self.volume.shape != tuple(self.manifest["shape"]) or self.volume.dtype != "<u4":
             raise ValueError("Atlas labels do not match the pack manifest. Rebuild the pack.")
+        self.volume.setflags(write=False)
         self.regions = {0, *(region["id"] for region in self.manifest["regions"])}
         self.response = None
         if response_path.is_file():
