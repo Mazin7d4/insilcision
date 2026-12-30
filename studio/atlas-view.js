@@ -1,6 +1,19 @@
 import * as Three from "three";
 import { OrbitControls } from "/three/OrbitControls.js";
 
+export function decodeAtlasSurface(buffer) {
+  const binary = new DataView(buffer);
+  const count = binary.getUint32(0, true);
+  const faces = binary.getUint32(4, true);
+  if (!count || !faces || buffer.byteLength !== 8 + (count + faces) * 12) {
+    throw new Error("The atlas surface has an invalid payload.");
+  }
+  return {
+    positions: new Float32Array(buffer, 8, count * 3),
+    indices: new Uint32Array(buffer, 8 + count * 12, faces * 3),
+  };
+}
+
 export const REGION_COLORS = {
   382: "#ff9f79", 463: "#b996e7", 726: "#73d4c1", 672: "#99b8eb",
   549: "#c2c57f", 1097: "#d59ebc", 512: "#a4b89b", 776: "#d5c4ab",
@@ -105,13 +118,7 @@ export function createAtlasView(container, manifest, onPick) {
   home(false);
 
   function addSurface(id, buffer) {
-    const binary = new DataView(buffer);
-    const n = binary.getUint32(0, true);
-    const faces = binary.getUint32(4, true);
-    if (!n || !faces || buffer.byteLength !== 8 + (n + faces) * 12) {
-      throw new Error("The atlas surface has an invalid payload.");
-    }
-    const source = new Float32Array(buffer, 8, n * 3);
+    const { positions: source, indices } = decodeAtlasSurface(buffer);
     const points = new Float32Array(source.length);
     const bounds = { left: new Three.Box3(), right: new Three.Box3() };
     const point = new Three.Vector3();
@@ -122,7 +129,6 @@ export function createAtlasView(container, manifest, onPick) {
       point.fromArray(points, j);
       bounds[point.x < 0 ? "left" : "right"].expandByPoint(point);
     }
-    const indices = new Uint32Array(buffer, 8 + n * 12, faces * 3);
     const geometry = new Three.BufferGeometry();
     geometry.setAttribute("position", new Three.BufferAttribute(points, 3));
     geometry.setIndex(new Three.BufferAttribute(indices, 1));

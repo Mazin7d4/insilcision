@@ -2,18 +2,32 @@ import { createProbeView } from "/probe-view.js";
 
 const $ = (id) => document.getElementById(id);
 const instrumentButtons = [...document.querySelectorAll("[data-motion]")];
-const directions = { approach: 1, retract: -1, settle: 0 };
-const keys = { ArrowDown: "approach", ArrowUp: "retract", Space: "settle" };
+const motions = {
+  approach: { direction: 1 }, retract: { direction: -1 }, settle: { direction: 0 },
+  anterior: { axis: "ap", direction: -1 }, posterior: { axis: "ap", direction: 1 },
+  left: { axis: "lr", direction: -1 }, right: { axis: "lr", direction: 1 },
+};
+const keys = {
+  ArrowDown: "approach", ArrowUp: "retract", Space: "settle",
+  KeyW: "anterior", KeyS: "posterior", KeyA: "left", KeyD: "right",
+};
 const phases = { clear: "Clearance control", approach: "Approach", hold: "Hold", retract: "Retract", release: "Release" };
+const indentationPhases = { seek: "Seeking contact", load: "Indenting", hold: "Holding indentation", return: "Retracting", recover: "Observing recovery" };
 const chart = $("force-chart").getContext("2d");
+const FRAME_LIMIT = 1000;
 let lab;
 let current;
 let view;
 let captured = [];
+let poses = [];
 let baselineRunning = false;
+let indentationRunning = false;
+let reviewing = false;
 let stopRequested = false;
 let busy = false;
 let held;
+
+const running = () => baselineRunning || indentationRunning;
 
 function status(message, error = false) {
   $("probe-status").textContent = message;
@@ -32,15 +46,26 @@ async function request(route, payload) {
 }
 
 function controls() {
+  const full = captured.length > FRAME_LIMIT;
+  const progress = current?.indentation?.phase;
   for (const button of instrumentButtons) {
-    button.disabled = !current || baselineRunning || (busy && !held);
+    button.disabled = !current || full || reviewing || running() || (busy && !held)
+      || (button.hasAttribute("data-transfer") && !current.measurements.can_translate);
     button.toggleAttribute("data-held", held?.motion === button.dataset.motion);
     if (button.hasAttribute("data-held")) button.dataset.held = "true";
   }
-  $("probe-baseline").disabled = !lab || (busy && !baselineRunning);
+  $("probe-baseline").disabled = !lab || reviewing || (busy && !baselineRunning);
   $("probe-baseline").textContent = baselineRunning ? "Stop cycle" : "Run contact cycle";
-  $("probe-reset").disabled = busy || baselineRunning;
-  $("probe-export").disabled = !captured.length || baselineRunning;
+  $("probe-indentation").disabled = !current || full || reviewing || (busy && !indentationRunning)
+    || progress === "complete" || (!progress && !current.measurements.can_translate);
+  $("probe-indentation").textContent = indentationRunning ? "Pause indentation"
+    : progress && progress !== "complete" ? "Resume indentation" : "Run indentation";
+  $("probe-reset").disabled = busy || running();
+  $("probe-export").disabled = captured.length < 2 || running();
+  $("probe-review").disabled = captured.length < 2 || running() || busy;
+  $("probe-review").textContent = reviewing ? "Return to live" : "Review capture";
+  $("probe-review").setAttribute("aria-pressed", String(reviewing));
+  $("probe-scrub-control").hidden = !reviewing;
 }
 
 function drawForce() {
@@ -76,7 +101,6 @@ function drawForce() {
 }
 
 function show(frame, instant = false) {
-  current = frame;
   const m = frame.measurements;
   const contact = m.active_constraints > 0;
   $("probe-contact").textContent = contact ? "CONTACT RESOLVED" : "TIP CLEAR";
@@ -87,6 +111,19 @@ function show(frame, instant = false) {
   $("travel").textContent = m.travel_mm.toFixed(3) + " mm";
   $("deformation").textContent = m.maximum_surface_displacement_um.toFixed(1) + " µm";
   $("contacts").textContent = String(m.active_constraints);
+  const [ap, , lr] = m.offset_mm;
+  const offset = (value) => `${value >= 0 ? "+" : ""}${Math.round(value * 1000)} µm`;
+  $("probe-offset").textContent = `AP ${offset(ap)} / LR ${offset(lr)}`;
+  const indentation = frame.indentation;
+  const heldResult = indentation?.held;
+  let result = "Record a held reaction 100 µm beyond first contact.";
+  if (indentation?.reason) result = indentation.reason;
+  else if (heldResult) {
+    result = `${heldResult.reaction_un.toFixed(3)} µN held · ${heldResult.maximum_surface_displacement_um.toFixed(1)} µm surface displacement`;
+  } else if (indentation?.target_mm != null) {
+    result = `Contact at ${indentation.first_contact_mm.toFixed(3)} mm · target ${indentation.target_mm.toFixed(3)} mm`;
+  }
+  $("indentation-result").textContent = result;
   $("probe-time").textContent = frame.simulated_time_s.toFixed(3) + " s simulated";
   view.update(frame, instant);
   drawForce();
@@ -98,6 +135,9 @@ function selectStudy(data) {
   lab = data;
   const { vertices_mm, ...initial } = data.state;
   captured = [initial];
+  poses = [vertices_mm];
+  current = data.state;
+  reviewing = false;
   show(data.state, true);
   $("probe-message").hidden = true;
   $("probe-connection").dataset.ready = "true";
@@ -106,10 +146,13 @@ function selectStudy(data) {
     `${lab.config.radius_mm.toFixed(2)} mm tip radius · ${(lab.config.young_modulus_pa / 1000).toFixed(1)} kPa assumed modulus`;
 }
 
-async function advance(direction) {
-  const data = await request("/step", { run: lab.run, frame: current.frame, direction });
+async function advance(command) {
+  if (captured.length > FRAME_LIMIT) throw new Error("Capture limit reached. Export and reset to keep recording.");
+  const data = await request("/step", { run: lab.run, frame: current.frame, ...command });
   const { vertices_mm, ...observation } = data.state;
+  current = data.state;
   captured.push(observation);
+  poses.push(vertices_mm);
   show(data.state);
 }
 
@@ -121,13 +164,14 @@ function release(token) {
 }
 
 async function control(motion, token, continuous) {
-  if (!current || busy || baselineRunning) return;
+  if (!current || busy || reviewing || running()) return;
+  if (motions[motion].axis && !current.measurements.can_translate) return;
   busy = true;
   held = token;
   controls();
   try {
     do {
-      await advance(directions[motion]);
+      await advance(motions[motion]);
       if (held === token && continuous) {
         await new Promise((resolve) => requestAnimationFrame(resolve));
       }
@@ -161,7 +205,7 @@ for (const button of instrumentButtons) {
 window.addEventListener("blur", () => release(held));
 window.addEventListener("keydown", (event) => {
   const motion = keys[event.code];
-  if (!motion || !current || baselineRunning || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (!motion || !current || running() || reviewing || event.ctrlKey || event.altKey || event.metaKey) return;
   if (event.code === "Space" && document.activeElement?.tagName === "BUTTON") return;
   event.preventDefault();
   if (!event.repeat) void control(motion, { motion, code: event.code }, true);
@@ -185,7 +229,7 @@ $("probe-baseline").addEventListener("click", async () => {
     for (const [phase, direction, count] of lab.baseline) {
       status(phases[phase] + " · live SOFA");
       for (let step = 0; step < count && !stopRequested; step++) {
-        await advance(direction);
+        await advance({ direction });
         await new Promise((resolve) => requestAnimationFrame(resolve));
       }
       if (stopRequested) break;
@@ -199,6 +243,57 @@ $("probe-baseline").addEventListener("click", async () => {
     busy = false;
     controls();
   }
+});
+
+$("probe-indentation").addEventListener("click", async () => {
+  if (indentationRunning) {
+    stopRequested = true;
+    return;
+  }
+  if (captured.length !== current.frame + 1) {
+    status("Reset the scene before recording an indentation from an existing live run.", true);
+    return;
+  }
+  indentationRunning = true;
+  stopRequested = false;
+  busy = true;
+  controls();
+  try {
+    while (!stopRequested) {
+      await advance({ automatic: true });
+      const { phase, reason } = current.indentation;
+      if (phase === "complete") {
+        status(reason ? `Indentation ended: ${reason}.` : "Indentation recorded. Probe retracted.", Boolean(reason));
+        return;
+      }
+      status(indentationPhases[phase] + " · live SOFA");
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    status("Indentation paused. Resume or take manual control.");
+  } catch (error) {
+    status(error.message, true);
+  } finally {
+    indentationRunning = false;
+    busy = false;
+    controls();
+  }
+});
+
+$("probe-review").addEventListener("click", () => {
+  reviewing = !reviewing;
+  const scrub = $("probe-scrub");
+  scrub.max = poses.length - 1;
+  scrub.value = scrub.max;
+  show(current, true);
+  if (reviewing) $("probe-contact").textContent = "CAPTURED FRAME";
+  status(reviewing ? "Reviewing captured frames. Move the slider to inspect the run." : "Live SOFA scene.");
+});
+
+$("probe-scrub").addEventListener("input", (event) => {
+  const index = event.target.valueAsNumber;
+  show({ ...captured[index], vertices_mm: poses[index] }, true);
+  $("probe-contact").textContent = "CAPTURED FRAME";
+  event.target.setAttribute("aria-valuetext", `Captured frame ${captured[index].frame}`);
 });
 
 $("probe-reset").addEventListener("click", async () => {
@@ -241,6 +336,35 @@ toggle("heat", (enabled) => {
   document.querySelector(".probe-legend").hidden = !enabled;
 });
 $("probe-home").addEventListener("click", () => view?.home());
+
+let referenceLoaded = false;
+$("atlas-reference").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  if (!view) return;
+  const enabled = button.getAttribute("aria-pressed") !== "true";
+  button.disabled = true;
+  try {
+    if (enabled && !referenceLoaded) {
+      const response = await fetch("/api/atlas");
+      if (!response.ok) throw new Error("Build the local Atlas pack to display its reference surface.");
+      const manifest = await response.json();
+      if (manifest.pack_sha256 !== lab.config.scaffold.source_manifest_sha256) {
+        throw new Error("The local Atlas pack differs from the pack that produced this scaffold.");
+      }
+      const surface = await fetch("/api/atlas/surface/382");
+      if (!surface.ok) throw new Error("The left CA1 reference surface is unavailable.");
+      view.atlasReference(await surface.arrayBuffer(), manifest.midline_index * manifest.spacing_mm);
+      referenceLoaded = true;
+    }
+    view.referenceVisible(enabled);
+    button.setAttribute("aria-pressed", String(enabled));
+    $("reference-caption").hidden = !enabled;
+  } catch (error) {
+    status(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
 
 try {
   busy = true;

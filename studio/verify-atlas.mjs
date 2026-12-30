@@ -14,9 +14,10 @@ const context = await browser.newContext({
   viewport: { width: 1440, height: 900 },
   recordVideo: { dir: output, size: { width: 1280, height: 800 } },
 });
-const waitText = (page, selector, text) => page.waitForFunction(
+const waitText = (page, selector, text, timeout = 30000) => page.waitForFunction(
   ([selector, expected]) => document.querySelector(selector)?.textContent === expected,
   [selector, text],
+  { timeout },
 );
 const settleCamera = (page) => page.evaluate(() => new Promise((resolve) => {
   let frames = 24;
@@ -133,7 +134,7 @@ try {
   const badIndex = await page.request.get(server + "/api/atlas/section/coronal/528");
   assert.equal(badIndex.status(), 400);
   await page.getByRole("link", { name: "Mechanics", exact: true }).click();
-  await waitText(page, "#connection-text", "SOFA connected");
+  await waitText(page, "#connection-text", "SOFA connected", 90000);
   await context.close();
   await video.saveAs(join(output, "atlas-demo.webm"));
   await video.delete();

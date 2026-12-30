@@ -1,18 +1,20 @@
 .probe { max-width: 1570px; }
 .probe-workbench {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 290px;
+  grid-template-columns: minmax(0, 1fr) 304px;
   border: 1px solid var(--line);
   border-radius: 15px;
   overflow: clip;
 }
 .probe-stage {
-  min-height: 545px;
-  background: radial-gradient(ellipse at 50% 49%, #293d34, #16231e 60%, #0d1713);
+  min-height: 565px;
+  background: radial-gradient(ellipse at 48% 42%, #273f39, #152520 62%, #0c1714);
 }
 .probe-stage .view-id[data-contact="true"] { color: #f4ce8c; border-color: #886e47; }
 .probe-stage .view-id[data-contact="true"] .view-dot { background: #f4ce8c; box-shadow: 0 0 12px #f4ce8c78; }
-.probe-console { background: var(--panel); border-left: 1px solid var(--line); }
+.probe-console { min-width: 0; background: var(--panel); border-left: 1px solid var(--line); }
+.probe-console .console-section { min-width: 0; padding-block: 12px; }
+.probe-console h2 { margin-bottom: 9px; }
 .probe-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .probe-controls button { text-align: left; padding: 8px; font-size: 12px; touch-action: none; }
 .probe-controls button:last-child { grid-column: 1/-1; }
@@ -20,7 +22,27 @@
 kbd { color: var(--muted); font: 10px var(--mono); float: right; margin-left: 5px; }
 .control-note { margin: 9px 0 0; font-size: 11px; color: var(--muted); }
 .probe-assumptions { margin: 6px 0 0; font: 10px/1.45 var(--mono); color: var(--muted); }
-.probe-force { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; }
+.probe-offset { display: block; margin-top: 6px; color: #b4d6c5; font: 11px var(--mono); }
+.reference-caption {
+  position: absolute;
+  top: 59px;
+  right: 18px;
+  color: #aed9e3;
+  font: 10px var(--mono);
+  pointer-events: none;
+}
+.indentation-readout { background: #182923; }
+.indentation-readout p { margin: 0; color: #c0d7c9; font: 12px/1.5 var(--mono); }
+.scrub-control:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.scrub-control input { flex: 1; accent-color: var(--mint); }
+.probe-force { display: flex; align-items: center; gap: 12px; padding-bottom: 9px; }
 .probe-force output { color: var(--mint); font: 35px/1 var(--mono); letter-spacing: -.075em; }
 .probe-force span { color: var(--muted); font-size: 11px; line-height: 1.2; }
 .probe-metrics[data-contact="true"] .probe-force output { color: #f4ce8c; }
@@ -49,20 +71,27 @@ kbd { color: var(--muted); font: 10px var(--mono); float: right; margin-left: 5p
 }
 .force-plot { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 5px; }
 .force-plot div { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font: 10px var(--mono); }
-.force-plot canvas { width: 100%; height: 66px; display: block; margin-top: 4px; }
+.force-plot canvas { width: 100%; max-width: 100%; height: 58px; display: block; margin-top: 4px; }
+.probe-transport { flex-wrap: wrap; }
+.probe-transport .transport-buttons { min-width: 0; flex-wrap: wrap; }
 .probe-transport p { margin: 0; font-size: 11px; color: var(--muted); }
 .probe-transport p[data-error="true"] { color: #f4ce8c; }
 .probe .status-line a { color: var(--mint); }
 @media (max-width: 735px) {
-  .probe-workbench { grid-template-columns: 1fr; }
-  .probe-stage { min-height: max(380px, 65vw); }
-  .probe-console { border-left: 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; }
+  .probe-workbench { grid-template-columns: minmax(0, 1fr); }
+  .probe-stage { min-height: max(385px, 65vw); }
+  .probe-console { border-left: 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .probe-console .console-section + .console-section { border-top: 0; border-left: 1px solid var(--line); }
+  .probe-console .indentation-readout { grid-column: 1/-1; border-top: 1px solid var(--line); }
 }
 @media (max-width: 475px) {
   .probe-console { display: block; }
   .probe-console .console-section + .console-section { border-top: 1px solid var(--line); border-left: 0; }
+  .probe-stage .overlays { flex-direction: column; align-items: flex-start; }
+  .probe-stage .view-controls { max-width: 100%; flex-wrap: wrap; }
   .probe-stage .view-controls button { font-size: 8px; padding-inline: 5px; }
   .probe-stage .view-id { font-size: 8px; gap: 5px; padding-inline: 6px; }
   .probe-legend { bottom: 39px; left: 9px; }
+  .reference-caption { font-size: 8px; left: 9px; top: 68px; }
+  .probe-transport .primary { flex-basis: 100%; }
 }

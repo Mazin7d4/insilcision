@@ -1,5 +1,6 @@
 import * as Three from "three";
 import { OrbitControls } from "/three/OrbitControls.js";
+import { decodeAtlasSurface } from "/atlas-view.js";
 
 const cool = new Three.Color("#649d84");
 const warm = new Three.Color("#e7c178");
@@ -13,6 +14,7 @@ export function createProbeView(container, study) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
   renderer.toneMapping = Three.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
+  renderer.localClippingEnabled = true;
   renderer.domElement.setAttribute("aria-label", "Live SOFA probe and deforming CA1 surface");
   container.append(renderer.domElement);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -23,6 +25,7 @@ export function createProbeView(container, study) {
   let dirty = true;
   let heating = true;
   let blend;
+  let reference;
   controls.addEventListener("change", () => { dirty = true; });
 
   const raw = new Three.Box3().setFromPoints(study.rest_mm.map((point) => new Three.Vector3(...point)));
@@ -89,6 +92,12 @@ export function createProbeView(container, study) {
     new Three.LineDashedMaterial({ color: 0xc0c6a5, dashSize: 0.042, gapSize: 0.047, transparent: true, opacity: 0.55 }));
   guide.computeLineDistances();
   scene.add(guide);
+  const transfer = new Three.LineLoop(new Three.BufferGeometry().setFromPoints(
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => initialProbe.clone().add(
+      new Three.Vector3(x * study.config.lateral_limit_mm, 0, z * study.config.lateral_limit_mm),
+    )),
+  ), new Three.LineBasicMaterial({ color: 0x9cbaaf, transparent: true, opacity: 0.55 }));
+  scene.add(transfer);
 
   const arrow = new Three.ArrowHelper(new Three.Vector3(0, 1, 0), initialProbe, 0.72, 0xf5cc83, 0.16, 0.085);
   const marker = new Three.Mesh(
@@ -183,6 +192,7 @@ export function createProbeView(container, study) {
       world(point).toArray(targetVertices, i * 3);
     }
     target.copy(world(frame.center_mm));
+    guide.position.set(target.x - initialProbe.x, 0, target.z - initialProbe.z);
     const contact = frame.measurements.active_constraints > 0;
     marker.visible = contact;
     marker.position.copy(world(frame.nearest_mm));
@@ -206,9 +216,30 @@ export function createProbeView(container, study) {
     }
   }
 
+  function atlasReference(buffer, midline) {
+    const source = decodeAtlasSurface(buffer);
+    const positions = new Float32Array(source.positions.length);
+    for (let i = 0; i < positions.length; i += 3) {
+      world(source.positions.subarray(i, i + 3)).toArray(positions, i);
+    }
+    const geometry = new Three.BufferGeometry();
+    geometry.setAttribute("position", new Three.BufferAttribute(positions, 3));
+    geometry.setIndex(new Three.BufferAttribute(source.indices, 1));
+    geometry.computeVertexNormals();
+    reference = new Three.Mesh(geometry, new Three.MeshStandardMaterial({
+      color: 0x7ec8dc, roughness: 0.51, transparent: true, opacity: 0.19, depthWrite: false,
+      clippingPlanes: [new Three.Plane(new Three.Vector3(-1, 0, 0), midline - center.z)],
+    }));
+    reference.renderOrder = 2;
+    scene.add(reference);
+    dirty = true;
+  }
+
   return {
     update,
     home,
+    atlasReference,
+    referenceVisible: (value) => { reference.visible = value; dirty = true; },
     heating: (value) => { heating = value; paint(); dirty = true; },
     outline: (value) => { outline.visible = value; dirty = true; },
   };

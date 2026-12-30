@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node verify.mjs",
     "test:atlas": "node verify-atlas.mjs",
-    "test:probe": "node verify-probe.mjs"
+    "test:probe": "node verify-probe.mjs",
+    "test:indentation": "node verify-indentation.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",

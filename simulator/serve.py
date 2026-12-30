@@ -117,16 +117,25 @@ class ProbeLab:
         return self.state()
 
     def step(self, request: dict) -> dict:
-        direction = request.get("direction")
-        if type(direction) is not int or direction not in (-1, 0, 1):
-            raise ValueError("Expected a probe direction of -1, 0, or 1.")
         if self.current is None or (request.get("run"), request.get("frame")) != (
             self.run,
             self.current["frame"],
         ):
             raise Conflict("The probe state changed. Reload or reset to continue.")
-        self.current = None
-        self.current = self.session.step(direction)
+        try:
+            if request.get("automatic") is True:
+                if "direction" in request or "axis" in request:
+                    raise ValueError("Choose either automatic indentation or a manual command.")
+                self.current = self.session.automatic_step(self.current)
+            else:
+                self.current = self.session.step(
+                    request.get("direction"), request.get("axis", "dv")
+                )
+        except ValueError:
+            raise
+        except Exception:
+            self.current = None
+            raise
         return {"run": self.run, "state": self.current}
 
     def close(self) -> None:

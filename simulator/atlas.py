@@ -15,6 +15,8 @@ class AtlasPack:
         self.root = root
         manifest_bytes = (root / "manifest.json").read_bytes()
         self.manifest = json.loads(manifest_bytes)
+        self.manifest["pack_sha256"] = hashlib.sha256(manifest_bytes).hexdigest()
+        self.manifest["pack_sha256"] = hashlib.sha256(manifest_bytes).hexdigest()
         if self.manifest["schema"] != 1:
             raise ValueError("Unsupported atlas pack version. Rebuild the local pack.")
         # Strided slices can fault across the entire Fortran-order file on Windows.

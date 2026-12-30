@@ -17,9 +17,11 @@ Last verified 2026-12-29 on the HP Omen. Mainline development continues in the e
 - **Anatomy** uses the verified Allen CCF 2017 annotation. Studio shows its reconstructed regions,
   source slices, and a separately simulated left Field CA1 load test. The 150 µm scaffold and
   recorded simulation states stay in ignored local storage. [M4 reproduction](M4_ANATOMY_STUDIO.md)
-- **Probe** provides live spherical contact on the 225 µm CA1 scaffold, field-of-view and
-  displacement controls, a force chart, and export. A 3 µN reference verified conversion from
-  the native solver's impulses to reaction force. [M5 reproduction](M5_PROBE_CONTACT.md)
+- **Indentation** puts the registered Atlas surface, three-axis virtual instrument, live SOFA
+  deformation, and measurement review in one workbench. The bounded feedback policy reproduced
+  three site measurements and Bench replay matched the 167-frame browser export. A 3 µN reference
+  verified conversion from solver impulses to force. [Studio workflow](CA1_INDENTATION_STUDIO.md)
+  [M5 numerical evidence](M5_PROBE_CONTACT.md#fixed-geometry-numerical-verification)
 
 The headless run and its independent repeat each started with 3,042 triangles and finished with 3,014.
 They advanced 245 physics steps after reset (2.45 simulated seconds) and moved the tool 45.22 mm.
@@ -56,9 +58,9 @@ Studio after building the pack so the server can open its label volume and verif
 of the optional CA1 response. The local server reads the 294 MiB annotation into memory once.
 This avoids Windows paging stalls when extracting slices from the Fortran-order label file.
 
-The **Probe** tab needs the verified 225 µm scaffold in `artifacts/m5/ca1-probe-volume.npz`.
-It uses the same native runtime on demand, with one virtual instrument axis and explicit
-simulation steps. The bench and browser run the same contact cycle.
+The **Indentation** tab needs the verified 225 µm scaffold in `artifacts/m5/ca1-probe-volume.npz`.
+It opens the native runtime on demand. AP and LR positioning remain confined to the retracted
+plane, and the same SOFA scene drives the fixed contact cycle, manual work and feedback policy.
 [Probe build, native controls and sensitivity checks](M5_PROBE_CONTACT.md)
 
 With the server running, the browser verification uses installed Microsoft Edge and Playwright's
@@ -70,6 +72,8 @@ npm.cmd --prefix studio exec -- playwright install ffmpeg
 npm.cmd --prefix studio test
 npm.cmd --prefix studio run test:atlas
 npm.cmd --prefix studio run test:probe
+pwsh -NoProfile -File simulator/windows.ps1 indentation
+npm.cmd --prefix studio run test:indentation
 pwsh -NoProfile -File simulator/windows.ps1 replay -Trace artifacts/studio/studio-trace.json -Output artifacts/studio-replay
 ```
 
@@ -93,6 +97,10 @@ invoked interpreter. Use `simulator/windows.ps1 smoke` to check the isolated run
 - `artifacts/m5/probe-*/` contains the native probe traces and assumption comparisons.
   `artifacts/m5-studio/` contains the manual and scripted Studio verification, screenshots,
   demonstration, and exported trace.
+- `artifacts/m5/indentation-sites/`, `artifacts/m5/indentation-verified-replay/` and
+  `artifacts/ca1-indentation-verified/` contain the CA1 flagship benchmark, native browser replay,
+  screenshots, recording and Studio export. Use a fresh output path for independent reruns that
+  must preserve earlier evidence.
 
 Generated artifacts, runtime downloads, and annotation data are intentionally excluded from Git.
 Preserve the license and provenance records when considering public release or demos. The previous
@@ -100,10 +108,9 @@ ThinkPad handoff remains in repository history at `4c23c78`.
 
 ## Next acceptance task
 
-Extend M5 by preserving a single reconstructed contact surface across at least two finite-element
-discretizations and comparing the same probe trajectory and support conditions. The 225 µm and
-150 µm voxel scaffolds change both the contact surface and tetrahedra, and their held forces differ.
-Then compare measured force–indentation against a characterized compliant specimen with stated
-material uncertainty. Retain the current live cycle, known-load control, and audited synthetic
-baseline as regression checks. MuJoCo is a future candidate for articulated organism and robotics
-benchmarks.
+Run the three Studio sites on both verified edge-midpoint contact discretizations. Use their held
+and transient loads to set tolerances for a further FEM refinement before treating absolute forces
+as reliable. Independent force–indentation
+curves and specimen characterization are needed for experimental validation. The verified contact
+policy and experiment review can advance independently of volumetric cutting and its diagnostics.
+The separate organism-lab entry criteria are in the [Studio workflow](CA1_INDENTATION_STUDIO.md#future-organism-laboratory).

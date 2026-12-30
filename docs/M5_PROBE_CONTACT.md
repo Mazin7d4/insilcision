@@ -1,11 +1,11 @@
 # M5 live CA1 probe contact
 
 Studio's Probe lab runs a virtual spherical probe against a deformable left Field CA1 scaffold.
-The same native SOFA scene supports manual approach, retraction and hold controls, a scripted
-contact cycle, and the headless benchmark. Probe movement is bounded along the dorsal–ventral
-axis. Every command advances a fixed simulation step and returns measured surface geometry.
+The same native SOFA scene supports manual three-axis positioning, a scripted contact cycle,
+feedback-driven indentation, and the headless benchmarks. Lateral motion is limited to the
+retracted plane. Every command advances a fixed simulation step and returns measured geometry.
 Studio plots the force history, displays the current tip–surface gap and displacement, and can
-export the actions and observations.
+export the actions and observations. [CA1 Indentation Studio workflow](CA1_INDENTATION_STUDIO.md)
 
 ## Reproduce on native Windows
 
@@ -78,12 +78,57 @@ median and 95th-percentile step times were 42.0 ms and 50.4 ms on the Omen.
 | 150 µm scaffold, 5 ms, 1.5 kPa | 0.513 µN | 320.53 µm | 3.253 µN |
 | 225 µm scaffold, 5 ms, 3.0 kPa | 1.891 µN | 407.19 µm | 13.368 µN |
 
-Timestep refinement preserved the held response closely in this run. Changing the voxel
-scaffold also changed the sampled contact geometry and support, so the resolution comparison
-measures the combined sensitivity. The substantial force difference leaves mesh convergence
-open. A comparison on different finite-element discretizations of a shared contact surface
-can isolate the mesh effect. Independent measured force–indentation data is needed for
-material and contact validation.
+Timestep refinement preserved the held response closely in this run. The 150 µm voxel comparison
+changes the sampled contact geometry and support as well as element size.
+
+## Fixed-geometry numerical verification
+
+The 225 µm scaffold is the common rest domain. Centroid refinement splits each tetrahedron into
+four elements without dividing any original face. Edge-midpoint refinement creates eight
+elements per parent and fixes the new midpoint of each already-fixed surface edge. That retains
+the original piecewise-linear support. The first two refinements keep the original collision
+triangles and point candidates. The refined-skin comparison subdivides each original triangle
+into four coplanar triangles and adds only its boundary midpoints to the collision points. A SOFA
+subset mapping connects the collision mesh to the FEM model. All runs retain the same material,
+tip, timestep, and 164-step command sequence.
+[SOFA subset mapping reference](https://sofa-framework.github.io/doc/components/mapping/linear/subsetmapping/)
+
+```powershell
+uv run --locked --group atlas python simulator/probe_mesh.py artifacts/m5/ca1-probe-volume.npz artifacts/m5/ca1-centroid.npz centroid
+uv run --locked --group atlas python simulator/probe_mesh.py artifacts/m5/ca1-probe-volume.npz artifacts/m5/ca1-midpoint.npz midpoint
+uv run --locked --group atlas python simulator/probe_mesh.py artifacts/m5/ca1-probe-volume.npz artifacts/m5/ca1-midpoint-compact.npz midpoint-skin
+pwsh -NoProfile -File simulator/windows.ps1 probe -Volume artifacts/m5/ca1-centroid.npz -Output artifacts/m5/verify-centroid
+pwsh -NoProfile -File simulator/windows.ps1 probe -Volume artifacts/m5/ca1-midpoint.npz -Output artifacts/m5/verify-midpoint
+pwsh -NoProfile -File simulator/windows.ps1 probe -Volume artifacts/m5/ca1-midpoint-compact.npz -Output artifacts/m5/verify-midpoint-compact
+```
+
+| Discretization | Tetrahedra | Contact triangles | Held force | Peak force | Held surface displacement | Min. volume ratio |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | 2,718 | 1,492 | 0.9444 µN | 8.934 µN | 407.12 µm | 0.9716 |
+| Centroid | 10,872 | 1,492 | 0.9441 µN | 8.949 µN | 407.53 µm | 0.9720 |
+| Edge midpoint, original contact mesh | 21,744 | 1,492 | 0.6990 µN | 6.901 µN | 397.85 µm | 0.9096 |
+| Edge midpoint, refined contact mesh | 21,744 | 5,968 | 0.6990 µN | 6.868 µN | 398.07 µm | 0.9364 |
+
+Each configuration repeated its 164-step trace and surface hashes exactly across two runs. First
+contact occurred at 0.400 mm travel, with zero reaction after release in every configuration.
+All refined elements retain positive volume and support drift stayed below the observation limit.
+Edge-midpoint refinement reduced held force by 26.0% and peak force by roughly 23% relative to the
+original. Changing the contact triangulation on that same refined FEM model affected held force
+by less than 0.01% in this trajectory. The refined skin also samples displacement at additional
+surface nodes. The first attempt mapped every refined FEM node into the collision model and hit a
+native allocation error on the Omen. The compact skin above completed with 3,125 collision points
+of 5,237 FEM nodes. The original scaffold remains the interactive configuration.
+
+The centroid split retains the original inter-element faces, so its agreement is a limited
+enrichment check. The 26% shift with edge refinement leaves absolute force convergence open.
+Interpret the measured spread as scenario-specific numerical sensitivity. Statistical intervals
+and generalization to other sites require independent checks.
+
+Independent force–indentation data are unavailable here. Experimental acceptance needs a
+characterized compliant reference, measured tip geometry, rate and preload, support conditions,
+calibration and measurement uncertainty, and repeated force–indentation curves. Quantify these
+errors separately from numerical refinement and the assumed elastic coefficients. Validating a
+compliant reference would leave independent brain-material and biological prediction evidence open.
 
 The live probe uses fixed topology. Its force measurement relies on the force-reference
 control and the current contact Jacobian. The separate synthetic-carving event diagnostics
@@ -93,6 +138,9 @@ and their scoped baseline audit remain documented in [M4](M4_ANATOMY_STUDIO.md#s
 
 - `artifacts/m5/probe-bench/`, `probe-half/`, `probe-fine/`, and `probe-stiffer/` under
   the same parent contain the native trace and summary for each run.
+- `artifacts/m5/verify-centroid/`, `artifacts/m5/verify-midpoint/` and
+  `artifacts/m5/verify-midpoint-compact/` contain the shared-geometry comparison traces. The
+  generated refined volumes stay under `artifacts/m5/`.
 - `artifacts/m5-studio/` contains the recorded browser experiment, screenshots and export.
 
 Atlas-derived meshes and these captures stay in local research storage. [Allen terms and attribution](CCF_2017.md)

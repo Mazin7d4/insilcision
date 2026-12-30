@@ -10,6 +10,8 @@ import Sofa.Core
 import Sofa.Simulation
 import SofaRuntime
 from ca1_fem import DENSITY, PLUGINS, POISSON, YOUNG_PA
+from probe_control import FORCE_LIMIT_UN, INDENT_MM, LATERAL_LIMIT_MM, TRANSFER_GAP_UM, Indentation
+from probe_mesh import support_nodes
 
 DT = 0.005
 RADIUS = 0.0003
@@ -135,6 +137,16 @@ class ProbeSession:
             self.tetrahedra = volume["tetrahedra"]
             boundary = volume["boundary"]
             self.metadata = json.loads(volume["metadata"].item())
+            self.fixed = (
+                volume["fixed"]
+                if "refinement" in self.metadata
+                else support_nodes(self.points, boundary)
+            )
+            self.contact_nodes = (
+                volume["contact_nodes"]
+                if "contact_nodes" in volume
+                else np.arange(self.metadata.get("contact_point_count", len(self.points)))
+            )
         if (
             self.metadata["schema"] != 1
             or self.metadata["label_id"] != 382
@@ -147,8 +159,15 @@ class ProbeSession:
         self.rest_j = self.jacobians(self.points)
         if not np.isfinite(self.points).all() or np.any(self.rest_j <= 0):
             raise ValueError("The probe scaffold must have finite, positively oriented tetrahedra.")
-        y = self.points[self.boundary_nodes, 1]
-        self.fixed = self.boundary_nodes[y >= np.quantile(y, 0.87)]
+        if (
+            self.contact_nodes.ndim != 1
+            or not np.issubdtype(self.contact_nodes.dtype, np.integer)
+            or np.any(self.contact_nodes < 0)
+            or np.any(self.contact_nodes >= len(self.points))
+            or np.any(np.diff(self.contact_nodes) <= 0)
+            or not np.isin(boundary, self.contact_nodes).all()
+        ):
+            raise ValueError("The contact mapping does not contain the complete surface.")
         self.home = self.home_position()
         self.config = {
             "schema": 1,
@@ -162,6 +181,10 @@ class ProbeSession:
             "travel_limit_mm": MAX_TRAVEL * 1000,
             "speed_mm_s": SPEED * 1000,
             "probe_axis": "positive dorsal-to-ventral",
+            "lateral_limit_mm": LATERAL_LIMIT_MM,
+            "transfer_clearance_um": TRANSFER_GAP_UM,
+            "indentation_mm": INDENT_MM,
+            "indentation_force_limit_un": FORCE_LIMIT_UN,
             "home_mm": (self.home * 1000).tolist(),
             "support": "fixed ventral surface nodes at or beyond the 87th DV percentile",
             "young_modulus_pa": young_pa,
@@ -223,16 +246,20 @@ class ProbeSession:
         tissue.addObject("FixedProjectiveConstraint", indices=self.fixed.tolist())
         tissue.addObject("LinearSolverConstraintCorrection")
         skin = tissue.addChild("skin")
+        contact_points = self.points[self.contact_nodes]
         skin.addObject(
             "TriangleSetTopologyContainer",
-            triangles=self.boundary.tolist(),
-            position=self.points.tolist(),
+            triangles=np.searchsorted(self.contact_nodes, self.boundary).tolist(),
+            position=contact_points.tolist(),
         )
-        skin.addObject("MechanicalObject", template="Vec3d")
+        skin_dofs = skin.addObject("MechanicalObject", template="Vec3d")
         skin.addObject("TriangleCollisionModel", group=1)
         skin.addObject("LineCollisionModel", group=1)
         skin.addObject("PointCollisionModel", group=1)
-        skin.addObject("IdentityMapping")
+        if len(self.contact_nodes) == len(self.points):
+            skin.addObject("IdentityMapping")
+        else:
+            skin.addObject("SubsetMapping", indices=self.contact_nodes.tolist())
 
         probe = root.addChild("probe")
         self.tip = probe.addObject(
@@ -242,27 +269,69 @@ class ProbeSession:
             "SphereCollisionModel", radius=RADIUS, simulated=False, moving=True, group=2
         )
         self.travel = 0.0
+        self.offset_mm = np.zeros(3)
+        self.indentation = None
         self.frame = 0
         self.peak_um = 0.0
         self.peak_force_un = 0.0
         Sofa.Simulation.init(root)
+        if not np.array_equal(skin_dofs.position.array(), contact_points):
+            raise RuntimeError(
+                "The initialized contact geometry differs from the scaffold mapping."
+            )
         expected_mass = self.metadata["volume_mm3"] * 1e-9 * DENSITY
         if not np.isclose(mass.totalMass.value, expected_mass, rtol=1e-7, atol=1e-12):
             raise RuntimeError("SOFA mass does not agree with the verified scaffold volume.")
         return self.state()
 
-    def step(self, direction: int) -> dict:
-        if type(direction) is not int or direction not in (-1, 0, 1):
-            raise ValueError("The probe command must be -1 (retract), 0 (hold), or 1 (approach).")
+    def step(self, direction: int, axis: str = "dv") -> dict:
+        state = self.move(direction, axis)
+        self.indentation = None
+        return state
+
+    def automatic_step(self, prior: dict) -> dict:
+        if self.indentation is None:
+            if not prior["measurements"]["can_translate"]:
+                raise ValueError("Retract the virtual probe before starting an indentation.")
+            self.indentation = Indentation(self.dt, MAX_TRAVEL * 1000, SPEED * self.dt * 1000)
+        return self.indentation.advance(prior, self.move)
+
+    def move(self, direction: int, axis: str = "dv") -> dict:
+        if (
+            type(direction) is not int
+            or direction not in (-1, 0, 1)
+            or axis not in ("ap", "dv", "lr")
+        ):
+            raise ValueError("Choose an anatomical axis and a probe direction of -1, 0, or 1.")
         if self.root is None:
             raise RuntimeError("Reset the probe before stepping.")
-        self.travel = float(np.clip(self.travel + direction * SPEED * self.dt, 0, MAX_TRAVEL))
-        position = self.home.copy()
+        if axis == "dv":
+            self.travel = float(np.clip(self.travel + direction * SPEED * self.dt, 0, MAX_TRAVEL))
+        else:
+            if self.travel > 1e-12:
+                raise ValueError("Retract fully before translating across the specimen.")
+            index = 0 if axis == "ap" else 2
+            intended = self.offset_mm.copy()
+            intended[index] = np.clip(
+                intended[index] + direction * SPEED * self.dt * 1000,
+                -LATERAL_LIMIT_MM,
+                LATERAL_LIMIT_MM,
+            )
+            _, distance = nearest_on_surface(
+                self.home + intended / 1000, self.tissue.position.array()[self.boundary]
+            )
+            if distance - RADIUS < TRANSFER_GAP_UM * 1e-6:
+                raise ValueError("The requested transfer has insufficient modeled clearance.")
+            self.offset_mm = intended
+        position = self.home + self.offset_mm / 1000
         position[1] += self.travel
         self.tip.position.value = [position.tolist()]
         Sofa.Simulation.animate(self.root, self.dt)
         self.frame += 1
-        return dict(self.state(), command=direction)
+        return dict(
+            self.state(),
+            command=direction if axis == "dv" else {"axis": axis, "direction": direction},
+        )
 
     def state(self) -> dict:
         current = self.tissue.position.array()
@@ -296,6 +365,10 @@ class ProbeSession:
             "vertices_mm": (surface * 1000).tolist(),
             "measurements": {
                 "travel_mm": self.travel * 1000,
+                "offset_mm": self.offset_mm.tolist(),
+                "can_translate": self.travel <= 1e-12
+                and not active
+                and distance - RADIUS >= TRANSFER_GAP_UM * 1e-6,
                 "gap_um": (distance - RADIUS) * 1e6,
                 "reaction_un": magnitude,
                 "reaction_vector_un": (reaction * 1e6).tolist(),
@@ -314,7 +387,7 @@ class ProbeSession:
             "config": self.config,
             "faces": self.faces.tolist(),
             "rest_mm": (self.points[self.boundary_nodes] * 1000).tolist(),
-            "support": np.searchsorted(self.boundary_nodes, self.fixed).tolist(),
+            "support": np.flatnonzero(np.isin(self.boundary_nodes, self.fixed)).tolist(),
             "baseline": baseline(self.dt),
         }
 

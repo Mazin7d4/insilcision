@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('setup', 'smoke', 'experiment', 'replay', 'studio', 'topology', 'ca1', 'probe')]
+    [ValidateSet('setup', 'smoke', 'experiment', 'replay', 'studio', 'topology', 'ca1', 'probe', 'indentation')]
     [string]$Mode,
     [string]$Output,
     [string]$Trace,
@@ -110,6 +110,12 @@ if ($Mode -eq 'smoke') {
     if (!$Output) { $Output = 'artifacts/m5/probe-bench' }
     $step = if ($HalfStep) { '0.0025' } else { '0.005' }
     & $python (Join-Path $PSScriptRoot 'probe_bench.py') $Volume $Output --dt $step --young-pa $YoungPa
+} elseif ($Mode -eq 'indentation') {
+    if (!$Volume) { $Volume = 'artifacts/m5/ca1-probe-volume.npz' }
+    if (!$Output) { $Output = 'artifacts/m5/indentation' }
+    $indentationOptions = @($Volume, $Output)
+    if ($Trace) { $indentationOptions += @('--trace', $Trace) }
+    & $python (Join-Path $PSScriptRoot 'probe_indentation.py') @indentationOptions
 } else {
     $studioOptions = @('--port', $Port)
     if ($Volume) { $studioOptions += @('--probe-volume', $Volume) }

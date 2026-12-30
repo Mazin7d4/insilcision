@@ -91,8 +91,11 @@ biological predictions remain open. [M1 evidence](docs/M1_NATIVE_WINDOWS.md)
 M5 adds live spherical-probe contact on a 2,718-tetrahedron left Field CA1 scaffold. Two headless
 runs reproduced each measurement and surface hash. The browser ran the same cycle and exported
 matching forces and displacements. A known-load fixture checked reaction-force units, and the
-resolution comparison identified substantial sensitivity in the current scaffold.
-[M5 evidence](docs/M5_PROBE_CONTACT.md)
+same-geometry refinement study found substantial sensitivity to FEM discretization. The CA1
+Indentation lab brings the registered anatomy, three-axis positioning, feedback-driven loading,
+and captured-frame review into one Studio experiment. Bench reproduced three virtual sites and
+replayed the browser experiment through the same native solver.
+[M5 evidence](docs/M5_PROBE_CONTACT.md) [CA1 Indentation Studio](docs/CA1_INDENTATION_STUDIO.md)
 
 ## 5. Scientific limitations and validation status
 
@@ -118,8 +121,9 @@ The lightweight core is Python 3.11+ with Typer and Pydantic, managed by `uv`. I
 of the simulator binaries. The native Windows simulator uses SOFA + SofaPython3 v24.06 and pinned
 SOFA_ENV in an isolated Python 3.10.15 environment. Studio uses Three.js for atlas geometry,
 axial label data and simulation state. The optional `atlas` dependency group builds anatomical
-geometry. SOFA remains the surgical and deformable mechanics backend. MuJoCo is a future
-candidate for articulated organism biomechanics, robotics, and agent benchmarks.
+geometry. SOFA remains the surgical and deformable mechanics backend. MuJoCo with NeuroMechFly
+is a future isolated organism laboratory for articulated biomechanics and agent benchmarks.
+[Organism laboratory entry criteria](docs/CA1_INDENTATION_STUDIO.md#future-organism-laboratory)
 [Backend decision](docs/adr/0001-simulation-foundation.md)
 See [ADR 0001](docs/adr/0001-simulation-foundation.md) and [THIRD_PARTY.md](THIRD_PARTY.md).
 
@@ -191,9 +195,9 @@ Dates identify observed evidence.
 | M2 — First interactive Studio experiment (8%) | VERIFIED / 100% | Bounded reset/observe/act/step/terminate/measure/replay adapter and scripted baseline, live 3D surface, browser-tested controls and export, independent rerun of exported actions | Live browser session and capture verified. All 50 exported frames matched a fresh SOFA rerun | Single local session | 2026-12-28 |
 | M3 — Biological data ingestion and validation (8%) | VERIFIED / 100% | Official Allen files fetched externally. Verify checksums, permitted uses, orientation, spacing, units, labels, transforms, and a labeled slice preview | [CCF 2017 verification](docs/CCF_2017.md). 77,045,760 voxels and 671 nonzero labels, with browser-tested coronal lookup | Publishing atlas-derived media requires channel-specific terms review | 2026-12-28 |
 | M4 — Anatomical mesh and simulation integration (9%) | VERIFIED / 100% | Reproducible labeled mouse-brain region mesh passes scale/orientation/quality checks, browses in Studio, and executes in the simulator | [Atlas surfaces, orthogonal cutaways, checked CA1 solid and native elastic load test](docs/M4_ANATOMY_STUDIO.md) | Material calibration and physical tool contact belong to M5 | 2026-12-28 |
-| M5 — Deformable mechanics and tool contact (9%) | IN PROGRESS / acceptance pending | Documented constitutive model, stable contact, force and displacement measurement, and Studio overlays with numerical and material sensitivity checks | [Live CA1 probe, validated force-reference control, repeated runs and browser export](docs/M5_PROBE_CONTACT.md) | Mesh-convergence evidence on shared geometry and independent material/contact measurements | 2026-12-28 |
+| M5 — Deformable mechanics and tool contact (9%) | NUMERICAL VERIFICATION / acceptance pending | Documented constitutive model, stable contact, force and displacement measurement, and Studio overlays with numerical and material sensitivity checks | [Shared-geometry refinement, known-load control, live CA1 indentation and replay](docs/M5_PROBE_CONTACT.md) | Absolute force remains mesh-sensitive. Independent force–indentation and material data are needed | 2026-12-29 |
 | M6 — Physically meaningful cutting and calibration (10%) | NOT STARTED / 0% | Topology/separation method plus force/outcome comparison to independent measurements with uncertainty | None | SOFA volume tearing is WIP; carving deletion is insufficient; data needed | 2026-11-07 |
-| M7 — Autonomous instrument-control environment (7%) | NOT STARTED / 0% | Bounded Gymnasium-compatible control, deterministic seeds/resets, termination, observations, baseline | None | M2, M5 | 2026-11-07 |
+| M7 — Autonomous instrument-control environment (7%) | IN PROGRESS / verified indentation slice | Bounded Gymnasium-compatible control, deterministic seeds/resets, termination, observations, baseline | [Observation-driven, bounded CA1 indentation repeated at three sites](docs/CA1_INDENTATION_STUDIO.md) | Expand task and observation contracts beyond the verified indentation envelope | 2026-12-29 |
 | M8 — LLM and robotics-policy adapters (6%) | NOT STARTED / 0% | Auditable schemas and budgets for at least one model and one lower-level policy, physics authoritative | None | M7 | 2026-11-07 |
 | M9 — Reproducible benchmark suite (7%) | NOT STARTED / 0% | Held-out cases, repeated seeds, distributions, non-LLM baselines, fidelity separated from performance | None | M6–M8 | 2026-11-07 |
 | M10 — Comparative experiment visualization (5%) | NOT STARTED / 0% | Compare persisted benchmark trajectories, forces, tissue states and repeated-seed distributions in Studio, with verified CLI replay | None | M2, M9 | 2026-11-07 |
