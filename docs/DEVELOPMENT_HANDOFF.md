@@ -109,6 +109,9 @@ invoked interpreter. Use `simulator/windows.ps1 smoke` to check the isolated run
   `artifacts/ca1-indentation-verified/` contain the CA1 flagship benchmark, native browser replay,
   screenshots, recording and Studio export. Use a fresh output path for independent reruns that
   must preserve earlier evidence.
+- `artifacts/m5/indentation-midpoint/` and `artifacts/m5/indentation-midpoint-compact/` contain
+  both verified refinements at all three CA1 sites. The held-force change is documented in the
+  [three-site comparison](M5_PROBE_CONTACT.md#three-site-refinement-comparison).
 - `artifacts/organism/reference/`, `artifacts/organism/studio-verified/`, and
   `artifacts/organism/replay/` hold the native walking trial, verified Studio capture, and replay
   checks on the Omen. `fly-demo.mp4` is the full browser recording and `fly-highlight.mp4` plays
@@ -120,10 +123,10 @@ ThinkPad handoff remains in repository history at `4c23c78`.
 
 ## Next acceptance task
 
-Run the three Studio sites on both verified edge-midpoint contact discretizations. Use their held
-and transient loads to set tolerances for a further FEM refinement before treating absolute forces
-as reliable. Independent force–indentation
-curves and specimen characterization are needed for experimental validation. The verified contact
-policy and experiment review can advance independently of volumetric cutting and its diagnostics.
+The three-site comparison on both edge-midpoint contact discretizations is complete. Use the
+same sites and the 5% held-force, 10% peak-force and 25 µm onset gates for a further same-geometry
+FEM refinement. Absolute force convergence remains open. Independent force–indentation curves
+and specimen characterization are needed for experimental validation. The verified contact policy
+and experiment review can advance independently of volumetric cutting and its diagnostics.
 For Organism Lab, use the flat-ground reference as a regression and select a pinned independent
 walking recording under matched arena conditions for a later validation comparison.

@@ -130,6 +130,44 @@ calibration and measurement uncertainty, and repeated force–indentation curves
 errors separately from numerical refinement and the assumed elastic coefficients. Validating a
 compliant reference would leave independent brain-material and biological prediction evidence open.
 
+## Three-site refinement comparison
+
+The [CA1 indentation protocol](CA1_INDENTATION_STUDIO.md) places the same virtual sphere at
+the center and offsets of ±100 µm on both AP and LR. At each site it seeks first resolved contact,
+advances 100 µm farther, holds for 0.16 s, retracts, and settles for 0.40 s. We retain the same
+reference geometry, support, material, contact distance, timestep, and speed. The original
+2,718-tetrahedron configuration is the Studio baseline. Both edge-midpoint configurations use
+21,744 tetrahedra and differ in collision surface tessellation.
+
+```powershell
+pwsh -NoProfile -File simulator/windows.ps1 indentation -Volume artifacts/m5/ca1-midpoint.npz -Output artifacts/m5/indentation-midpoint
+pwsh -NoProfile -File simulator/windows.ps1 indentation -Volume artifacts/m5/ca1-midpoint-compact.npz -Output artifacts/m5/indentation-midpoint-compact
+```
+
+All nine site/configuration pairs repeated their full traces and surface hashes exactly on the
+Omen. The two midpoint configurations have identical FEM coordinates, connectivity and fixed
+node IDs. Their collision meshes contain 1,492 and 5,968 triangles respectively. The table shows
+end-of-hold reaction and cycle-peak reaction in µN. Both are magnitudes of the solver reaction.
+
+| Site (AP / LR offset) | Onset travel, all meshes | Original held / peak | Midpoint held / peak | Midpoint, refined skin held / peak |
+| --- | ---: | ---: | ---: | ---: |
+| Center (0 / 0 µm) | 0.400 mm | 0.7487 / 8.934 | 0.5487 / 6.901 | 0.5508 / 6.868 |
+| Anterior-left (−100 / −100 µm) | 0.475 mm | 0.2718 / 3.110 | 0.1998 / 2.614 | 0.1999 / 2.569 |
+| Posterior-right (+100 / +100 µm) | 0.275 mm | 0.1565 / 2.707 | 0.1161 / 2.399 | 0.1162 / 2.441 |
+
+On the original collision mesh, edge-midpoint FEM refinement lowered held force by 25.8–26.7%
+and peak force by 11.4–22.8%. On the same refined FEM, subdividing the collision skin changed
+held force by at most 0.39% and peak force by at most 1.74%. All trials completed the hold and
+retracted to zero reaction. Support drift was zero in the traces and the minimum element volume
+ratio was 0.9600 across the three-site runs. The held-force spread shows that absolute force
+convergence is still open. The original mesh remains the interactive model.
+
+For the next shared-geometry refinement, use **5% held-force change**, **10% cycle-peak change**,
+and **one axial command step (25 µm) in onset travel** as numerical screening tolerances at
+all three sites. Repeat each trace, confirm positive element volumes, and check that the reaction
+clears after release. These engineering gates define the next comparison. Material calibration
+and biological predictive validation need independent evidence.
+
 The live probe uses fixed topology. Its force measurement relies on the force-reference
 control and the current contact Jacobian. The separate synthetic-carving event diagnostics
 and their scoped baseline audit remain documented in [M4](M4_ANATOMY_STUDIO.md#synthetic-cutting-topology-diagnostics).
@@ -141,6 +179,8 @@ and their scoped baseline audit remain documented in [M4](M4_ANATOMY_STUDIO.md#s
 - `artifacts/m5/verify-centroid/`, `artifacts/m5/verify-midpoint/` and
   `artifacts/m5/verify-midpoint-compact/` contain the shared-geometry comparison traces. The
   generated refined volumes stay under `artifacts/m5/`.
+- `artifacts/m5/indentation-sites/`, `artifacts/m5/indentation-midpoint/` and
+  `artifacts/m5/indentation-midpoint-compact/` contain the three-site trials and their native reports.
 - `artifacts/m5-studio/` contains the recorded browser experiment, screenshots and export.
 
 Atlas-derived meshes and these captures stay in local research storage. [Allen terms and attribution](CCF_2017.md)
