@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from atlas import AtlasPack
+from organism_bridge import OrganismBridge
 
 STUDIO = Path(__file__).resolve().parents[1] / "studio"
 STATIC = {
@@ -21,6 +22,10 @@ STATIC = {
     "/probe.css": ("probe.css", "text/css; charset=utf-8"),
     "/probe.js": ("probe.js", "text/javascript; charset=utf-8"),
     "/probe-view.js": ("probe-view.js", "text/javascript; charset=utf-8"),
+    "/organism": ("organism.html", "text/html; charset=utf-8"),
+    "/organism.css": ("organism.css", "text/css; charset=utf-8"),
+    "/organism.js": ("organism.js", "text/javascript; charset=utf-8"),
+    "/organism-view.js": ("organism-view.js", "text/javascript; charset=utf-8"),
     "/studio.css": ("studio.css", "text/css; charset=utf-8"),
     "/studio.js": ("studio.js", "text/javascript; charset=utf-8"),
     "/viewport.js": ("viewport.js", "text/javascript; charset=utf-8"),
@@ -149,6 +154,7 @@ def serve(port: int, atlas_dir: Path, ca1_response: Path, probe_volume: Path) ->
 
     lab = Lab()
     probe = ProbeLab(probe_volume)
+    organism = OrganismBridge(STUDIO.parent)
     atlas = AtlasPack(atlas_dir, ca1_response) if (atlas_dir / "manifest.json").is_file() else None
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
@@ -183,6 +189,10 @@ def serve(port: int, atlas_dir: Path, ca1_response: Path, probe_volume: Path) ->
                 self.call(lab.state)
             elif self.path == "/api/probe":
                 self.call(probe.state)
+            elif self.path == "/api/organism":
+                self.organism_data("state")
+            elif self.path == "/api/organism/model":
+                self.organism_data("asset")
             elif self.path == "/api/atlas" or self.path.startswith("/api/atlas/"):
                 self.atlas_data()
             else:
@@ -215,6 +225,20 @@ def serve(port: int, atlas_dir: Path, ca1_response: Path, probe_volume: Path) ->
             else:
                 self.send(HTTPStatus.OK, "application/octet-stream", payload, encoded=True)
 
+        def organism_data(self, operation: str, request: dict | None = None) -> None:
+            try:
+                status, payload, compressed = organism.request(operation, request)
+            except FileNotFoundError as error:
+                self.json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": str(error)})
+            except Exception:
+                traceback.print_exc()
+                self.json(
+                    HTTPStatus.INTERNAL_SERVER_ERROR,
+                    {"error": "The Organism runtime stopped. Check the server log and reset."},
+                )
+            else:
+                self.send(status, "application/json", payload, encoded=compressed)
+
         def do_POST(self) -> None:
             host = self.headers.get("Host")
             if host not in hosts or self.headers.get("Origin") not in (None, f"http://{host}"):
@@ -239,6 +263,10 @@ def serve(port: int, atlas_dir: Path, ca1_response: Path, probe_volume: Path) ->
                 self.call(probe.step, request)
             elif self.path == "/api/probe/reset":
                 self.call(probe.reset)
+            elif self.path == "/api/organism/step":
+                self.organism_data("step", request)
+            elif self.path == "/api/organism/reset":
+                self.organism_data("reset")
             else:
                 self.json(HTTPStatus.NOT_FOUND, {"error": "Unknown route."})
 
@@ -274,6 +302,7 @@ def serve(port: int, atlas_dir: Path, ca1_response: Path, probe_volume: Path) ->
         except KeyboardInterrupt:
             pass
         finally:
+            organism.close()
             worker.submit(probe.close).result()
             worker.submit(lab.close).result()
 

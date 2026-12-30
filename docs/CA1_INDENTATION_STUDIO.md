@@ -50,7 +50,7 @@ to surface sampling, support, discretization, and the material assumption. The m
 the same elastic parameters at every site. The displacement overlay shows motion from rest.
 [Numerical uncertainty and experimental requirements](M5_PROBE_CONTACT.md#fixed-geometry-numerical-verification)
 
-## Future organism laboratory
+## Organism laboratory entry criteria
 
 Keep SOFA as the deformable surgical mechanics backend. Begin the future organism laboratory as
 an isolated native-runtime evaluation of MuJoCo and NeuroMechFly/FlyGym. The first experiment

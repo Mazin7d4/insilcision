@@ -1,6 +1,6 @@
 # Third-party audit
 
-Status date: 2026-12-28. A record here is not permission to redistribute an upstream's code,
+Status date: 2026-12-30. A record here is not permission to redistribute an upstream's code,
 data, assets, or model weights. Native runtime acquisitions stay in ignored local storage.
 
 | Component | Exact revision | Copyright / license | Intended use and linkage | Redistribution and commercial notes | Verification |
@@ -13,6 +13,8 @@ data, assets, or model weights. Native runtime acquisitions stay in ignored loca
 | [Allen Mouse CCFv3](https://alleninstitute.github.io/CCF-MAP/descriptions/mouse_ccf.html) | `ccf_2017` 25 µm annotation and structure graph 1, both pinned by SHA-256 | Allen Institute; [site terms](https://alleninstitute.org/legal/terms-of-use) and [citation policy](https://alleninstitute.org/legal/citation-policy) | Local annotation and coronal lookup, acquired externally. The files and derived preview stay outside Git | Research or noncommercial use with attribution. Review commercial and social-platform terms before redistributing derived outputs | Volume, label IDs and browser lookup verified in [M3](docs/CCF_2017.md) |
 | [Three.js](https://github.com/mrdoob/three.js) | npm `0.188.0` | MIT | Local Studio renderer and orbit controls, acquired by `npm ci` | Retain package MIT notice if distributing the renderer | Used by the verified Studio viewport |
 | [Playwright](https://playwright.dev/) | npm `1.66.1` | Apache-2.0 | Local browser tests and recordings using Microsoft Edge | Separate test dependency, omitted from runtime delivery | Verified Studio interactions in Edge |
+| [MuJoCo](https://github.com/google-deepmind/mujoco) | `3.16.0` | Apache-2.0, with third-party notices in the installed wheel | Standalone CPU organism physics worker | Keep wheel licenses and third-party notices if packaging the runtime | Native Windows walking and turning verified, wheel hash pinned in `organism/uv.lock` |
+| [FlyGym / NeuroMechFly](https://github.com/NeLy-EPFL/flygym/tree/v2.1.1) | `2.1.1`, wheel SHA-256 `802e586848c37d382988fa4f95200763cddbc07da4ade22816edd253a04dd2fb` | Apache-2.0 wheel license, NeuroMechFly v2 authors | Native model from packaged `assets/model/neuromechfly/meshes/simplified_max2000faces/` and the bundled hybrid controller. Walking-template file `flygym_demo/complex_terrain/assets/single_steps_untethered.pkl` is loaded by the pinned upstream helper, SHA-256 `1e5b28bb6b3f50ac95a04773ea37af28d05e26d03bd90fdba57fa1b3eacfaf8c` | Cite the [NeuroMechFly v2 paper](https://doi.org/10.1038/s41592-024-02497-y) and preserve notices. Keep the wheel, source data, and model-derived media out of Git. Audit distribution rights for assets and recordings before public release | Local packaged meshes and templates used, with no lazy download of full-size assets |
 | [NumPy](https://numpy.org/), [SciPy](https://scipy.org/), [scikit-image](https://scikit-image.org/) | `2.4.3`, platform-resolved SciPy in `uv.lock`, `0.26.0` | BSD 3-Clause | Optional atlas-build group for voxel and mesh processing. SOFA keeps its separate NumPy pin | Preserve distribution notices | Native pack, surface checks, and scaffold verified |
 
 Before adding a dependency, record its exact version/commit, file-level exceptions, acquisition method,

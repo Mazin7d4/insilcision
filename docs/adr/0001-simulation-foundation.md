@@ -63,12 +63,11 @@ and vertex positions from SOFA and renders a procedural instrument proxy from ac
 pose and jaw-tip data. Local sequential requests are sufficient for this measured experiment.
 Captured frames can be scrubbed in Studio and verified by independently rerunning exported actions.
 
-## Articulated-model candidate
+## Articulated organism pilot
 
-SOFA remains the backend for deformable tissue and surgical mechanics. Review MuJoCo when an
-articulated organism, tendon or actuator model, or robotics-policy benchmark has defined inputs
-and independent reference checks. A pilot should use an isolated runtime and emit the same
-experiment provenance, units, actions, and evidence levels for Bench and Studio. Adoption depends
-on compatibility, licensing, measured performance on the Omen, and comparison with a reproducible
-baseline. [MuJoCo engine overview](https://mujoco.readthedocs.io/en/stable/)
+SOFA runs deformable tissue and surgical mechanics. The first articulated organism pilot runs
+the pinned NeuroMechFly model and controller in a separate native Windows MuJoCo process. Its
+bounded commands, observed state, units, and provenance drive both Studio and Bench. Other
+organisms and robotics-policy tasks need their own references and evidence before adoption.
+[Organism Lab evidence](../ORGANISM_LAB.md) [MuJoCo engine overview](https://mujoco.readthedocs.io/en/stable/)
 

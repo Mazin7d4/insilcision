@@ -1,6 +1,6 @@
 # InSilcision development handoff
 
-Last verified 2026-12-29 on the HP Omen. Mainline development continues in the existing repository.
+Last verified 2026-12-30 on the HP Omen. Mainline development continues in the existing repository.
 
 ## Current working slice
 
@@ -22,6 +22,9 @@ Last verified 2026-12-29 on the HP Omen. Mainline development continues in the e
   three site measurements and Bench replay matched the 167-frame browser export. A 3 µN reference
   verified conversion from solver impulses to force. [Studio workflow](CA1_INDENTATION_STUDIO.md)
   [M5 numerical evidence](M5_PROBE_CONTACT.md#fixed-geometry-numerical-verification)
+- **Organism Lab** simulates NeuroMechFly v2 on flat ground in a separate native MuJoCo process.
+  Studio shows the actual fly mesh poses, selectable drives, route, and tarsal contacts. Bench
+  reproduces the upstream two-turn reference and replays browser captures. [Organism Lab](ORGANISM_LAB.md)
 
 The headless run and its independent repeat each started with 3,042 triangles and finished with 3,014.
 They advanced 245 physics steps after reset (2.45 simulated seconds) and moved the tool 45.22 mm.
@@ -48,7 +51,7 @@ pwsh -NoProfile -File simulator/windows.ps1 studio
 ```
 
 Open [local Studio](http://127.0.0.1:8765). Each simulation lab initializes one shared session
-when its state is first requested. The Atlas is available before either scene loads. Studio holds
+when its state is first requested. The Atlas is available before the scenes load. Studio holds
 the current browser capture in memory. Export before a reset or reload to retain the trajectory.
 An export intended for a physics rerun must begin with a fresh Studio reset.
 
@@ -63,6 +66,10 @@ It opens the native runtime on demand. AP and LR positioning remain confined to 
 plane, and the same SOFA scene drives the fixed contact cycle, manual work and feedback policy.
 [Probe build, native controls and sensitivity checks](M5_PROBE_CONTACT.md)
 
+The **Organism** tab needs the separate lock under `organism/uv.lock`. Prepare it with
+`pwsh -NoProfile -File organism/windows.ps1 setup` and run its reproducible reference with
+`pwsh -NoProfile -File organism/windows.ps1 bench`. The main Studio command serves both labs.
+
 With the server running, the browser verification uses installed Microsoft Edge and Playwright's
 recording utility. Run these from the repository root in another PowerShell window:
 
@@ -74,6 +81,7 @@ npm.cmd --prefix studio run test:atlas
 npm.cmd --prefix studio run test:probe
 pwsh -NoProfile -File simulator/windows.ps1 indentation
 npm.cmd --prefix studio run test:indentation
+npm.cmd --prefix studio run test:organism
 pwsh -NoProfile -File simulator/windows.ps1 replay -Trace artifacts/studio/studio-trace.json -Output artifacts/studio-replay
 ```
 
@@ -101,6 +109,10 @@ invoked interpreter. Use `simulator/windows.ps1 smoke` to check the isolated run
   `artifacts/ca1-indentation-verified/` contain the CA1 flagship benchmark, native browser replay,
   screenshots, recording and Studio export. Use a fresh output path for independent reruns that
   must preserve earlier evidence.
+- `artifacts/organism/reference/`, `artifacts/organism/studio-verified/`, and
+  `artifacts/organism/replay/` hold the native walking trial, verified Studio capture, and replay
+  checks on the Omen. `fly-demo.mp4` is the full browser recording and `fly-highlight.mp4` plays
+  the same capture at 2.2× speed.
 
 Generated artifacts, runtime downloads, and annotation data are intentionally excluded from Git.
 Preserve the license and provenance records when considering public release or demos. The previous
@@ -113,4 +125,5 @@ and transient loads to set tolerances for a further FEM refinement before treati
 as reliable. Independent force–indentation
 curves and specimen characterization are needed for experimental validation. The verified contact
 policy and experiment review can advance independently of volumetric cutting and its diagnostics.
-The separate organism-lab entry criteria are in the [Studio workflow](CA1_INDENTATION_STUDIO.md#future-organism-laboratory).
+For Organism Lab, use the flat-ground reference as a regression and select a pinned independent
+walking recording under matched arena conditions for a later validation comparison.

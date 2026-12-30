@@ -1,0 +1,8 @@
+[project]
+name = "insilcision-organism"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = ["flygym==2.1.1", "mujoco==3.16.0"]
+
+[tool.uv]
+package = false

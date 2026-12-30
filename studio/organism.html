@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151920">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/studio.css">
+  <link rel="stylesheet" href="/organism.css">
+  <title>Fly locomotion · InSilcision Studio</title>
+  <script type="importmap">{"imports":{"three":"/three/three.module.js"}}</script>
+  <script type="module" src="/organism.js"></script>
+</head>
+<body class="organism-page">
+  <header class="masthead">
+    <a class="identity" href="/atlas" aria-label="InSilcision Studio home"><span class="mark" aria-hidden="true"></span><b>InSilcision</b><span class="brand-studio">Studio</span></a>
+    <nav class="lab-nav" aria-label="Laboratories">
+      <a href="/atlas">Anatomy</a><a href="/probe">Indentation</a><a href="/organism" aria-current="page">Organism</a><a href="/">Mechanics</a>
+    </nav>
+    <div class="connection" id="fly-connection"><span></span><output id="fly-source">Loading native model</output></div>
+  </header>
+  <main class="organism">
+    <div class="introduction">
+      <div><p class="label"><i>Drosophila melanogaster</i> / Organism lab</p><h1>Fly locomotion</h1></div>
+      <p class="description">Steer a virtual fruit fly or reproduce the two-turn reference. Inspect its path and the timing of each footfall.</p>
+    </div>
+    <div class="organism-workbench">
+      <section class="view fly-stage" aria-label="Three-dimensional fruit fly arena">
+        <div class="viewport" id="fly-viewport"></div>
+        <div class="overlays">
+          <div class="view-id"><span class="view-dot"></span><span id="fly-mode">INITIALIZING</span></div>
+          <div class="view-controls" aria-label="Arena view">
+            <button data-camera="follow" type="button" aria-pressed="true">Follow fly</button>
+            <button data-camera="arena" type="button" aria-pressed="false">Track from above</button>
+            <button id="fly-footfalls" type="button" aria-pressed="true">Footfalls</button>
+          </div>
+        </div>
+        <div class="view-foot"><span>Drag to orbit · Scroll to zoom</span><span id="fly-time">0.00 s simulated</span></div>
+        <div class="view-message" id="fly-message" role="status">Preparing the isolated MuJoCo runtime…</div>
+      </section>
+      <aside class="fly-console" aria-label="Locomotion controls and measurements">
+        <section class="console-section">
+          <h2>Locomotion drive</h2>
+          <div class="fly-drives" aria-label="Virtual fly steering">
+            <button type="button" data-drive="right-drive" aria-pressed="false">Turn left <kbd>←</kbd></button>
+            <button type="button" data-drive="left-drive" aria-pressed="false">Turn right <kbd>→</kbd></button>
+            <button type="button" data-drive="walk" aria-pressed="false">Walk <kbd>↑</kbd></button>
+            <button type="button" data-drive="slow" aria-pressed="false">Slow walk <kbd>↓</kbd></button>
+          </div>
+          <p id="fly-input" class="drive-input">Left / right drive —</p>
+        </section>
+        <section class="console-section fly-outcomes">
+          <h2>Locomotion measurements</h2>
+          <div class="fly-speed"><output id="fly-speed">—</output><span>mm/s<br>Planar speed</span></div>
+          <dl>
+            <div><dt>Path length</dt><dd id="fly-distance">—</dd></div>
+            <div><dt>Net displacement</dt><dd id="fly-displacement">—</dd></div>
+            <div><dt>Heading change</dt><dd id="fly-heading">—</dd></div>
+          </dl>
+        </section>
+        <section class="console-section fly-gait">
+          <h2>Tarsal contact</h2>
+          <div class="gait-readout"><span>Latest 1 s of simulation</span><span>Stride</span></div>
+          <div class="gait-grid">
+            <div id="fly-legs" aria-label="Legs"></div>
+            <canvas id="fly-gait-chart" width="360" height="156" aria-label="Time raster of loaded tarsal contacts"></canvas>
+            <div id="fly-periods" aria-label="Median touchdown interval for each leg"></div>
+          </div>
+        </section>
+      </aside>
+      <section class="transport fly-transport" aria-label="Trial controls">
+        <div class="transport-buttons">
+          <button id="fly-reference" class="primary" type="button">Run reference</button>
+          <button id="fly-pause" type="button">Pause</button>
+          <button id="fly-reset" type="button">Reset</button>
+          <button id="fly-review" aria-pressed="false" type="button">Review capture</button>
+          <button id="fly-export" type="button">Export trace</button>
+        </div>
+        <output id="fly-status" role="status">Waiting for MuJoCo.</output>
+        <label id="fly-scrubber" hidden>Captured frame <input id="fly-scrub" type="range" min="0" max="0" value="0"></label>
+      </section>
+    </div>
+    <div class="status-line">
+      <p>Simulation only · Hybrid locomotion controller · Flat terrain</p>
+      <p>Micro-CT-derived model · <a href="https://doi.org/10.1038/s41592-024-02497-y">NeuroMechFly v2</a></p>
+    </div>
+  </main>
+</body>
+</html>

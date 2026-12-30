@@ -97,6 +97,11 @@ and captured-frame review into one Studio experiment. Bench reproduced three vir
 replayed the browser experiment through the same native solver.
 [M5 evidence](docs/M5_PROBE_CONTACT.md) [CA1 Indentation Studio](docs/CA1_INDENTATION_STUDIO.md)
 
+The **Organism Lab** runs NeuroMechFly v2 on native Windows MuJoCo. Studio renders the measured
+poses of the compiled fly and supports live steering, an upstream two-turn reference, six-leg
+contact telemetry and capture review. Bench reproduced the 201-frame trial and verified pose
+and gait observations. [Organism Lab evidence and reproduction](docs/ORGANISM_LAB.md)
+
 ## 5. Scientific limitations and validation status
 
 InSilcision uses four evidence levels:
@@ -121,9 +126,10 @@ The lightweight core is Python 3.11+ with Typer and Pydantic, managed by `uv`. I
 of the simulator binaries. The native Windows simulator uses SOFA + SofaPython3 v24.06 and pinned
 SOFA_ENV in an isolated Python 3.10.15 environment. Studio uses Three.js for atlas geometry,
 axial label data and simulation state. The optional `atlas` dependency group builds anatomical
-geometry. SOFA remains the surgical and deformable mechanics backend. MuJoCo with NeuroMechFly
-is a future isolated organism laboratory for articulated biomechanics and agent benchmarks.
-[Organism laboratory entry criteria](docs/CA1_INDENTATION_STUDIO.md#future-organism-laboratory)
+geometry. SOFA runs the surgical and deformable mechanics laboratory. A separate pinned native
+MuJoCo/FlyGym process runs the articulated organism laboratory. Studio and Bench share the
+experiment contract with each backend through its own runtime interface.
+[Organism Lab](docs/ORGANISM_LAB.md)
 [Backend decision](docs/adr/0001-simulation-foundation.md)
 See [ADR 0001](docs/adr/0001-simulation-foundation.md) and [THIRD_PARTY.md](THIRD_PARTY.md).
 
@@ -150,7 +156,9 @@ each simulator experiment on first use at its reset state. Build the local atlas
 SOFA response for the [Anatomy lab](http://127.0.0.1:8765/atlas) using the
 [M4 reproduction commands](docs/M4_ANATOMY_STUDIO.md#build-and-run-on-the-omen).
 Build the local CA1 probe scaffold with the [M5 commands](docs/M5_PROBE_CONTACT.md)
-to enable the [Probe lab](http://127.0.0.1:8765/probe).
+to enable the [Indentation lab](http://127.0.0.1:8765/probe). Prepare the separate
+[Organism Lab runtime](docs/ORGANISM_LAB.md#native-windows-setup) to open the
+[live fly experiment](http://127.0.0.1:8765/organism).
 
 ## 8. CLI command reference
 
@@ -206,7 +214,7 @@ Dates identify observed evidence.
 
 ## 12. Overall completion percentage
 
-**47.0% as of 2026-12-28.** M0–M4 pass their weighted acceptance criteria. The percentage
+**47.0% as of 2026-12-30.** M0–M4 pass their weighted acceptance criteria. The percentage
 measures project scope, with scientific validation reported separately.
 
 ## 13. Known blockers and technical debt

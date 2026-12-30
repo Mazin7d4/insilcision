@@ -1,0 +1,64 @@
+.organism-page {
+  --paper: #f0eadf;
+  --muted: #aab5bc;
+  --panel: #202731;
+  --line: #3b434f;
+  --mint: #a8dfd5;
+  background: #171c23;
+}
+.organism { max-width: 1530px; }
+.organism .label { color: #e7b66e; }
+.organism a { color: var(--mint); }
+.organism-page .lab-nav a[aria-current="page"] { background: #37444f; }
+.organism button { background: #283441; border-color: #465362; }
+.organism button:enabled:hover { background: #394f5e; }
+.organism-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 294px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  overflow: clip;
+}
+.fly-stage { min-height: 565px; background: radial-gradient(ellipse at 50% 45%, #424e59, #1a212b 71%); }
+.fly-stage .view-id, .fly-stage .view-controls { background: #171d28e8; border-color: #465361; }
+.fly-stage .view-controls button { background: transparent; }
+.fly-stage .view-controls button[aria-pressed="true"] { background: #364957; color: #e3f4ef; }
+.fly-stage .view-foot span { background: #171d28e8; }
+.fly-stage .view-id[data-active="true"] { color: #f1c384; }
+.fly-stage .view-id[data-active="true"] .view-dot { background: #f1c384; box-shadow: 0 0 12px #f1c3847d; }
+.fly-console { min-width: 0; background: var(--panel); border-left: 1px solid var(--line); }
+.fly-console .console-section { min-width: 0; padding-block: 13px; }
+.fly-console h2 { margin-bottom: 10px; }
+.fly-drives { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.fly-drives button { text-align: left; min-width: 0; padding: 7px; font-size: 11px; }
+.fly-drives button[aria-pressed="true"] { color: #ffdb9f; border-color: #bf945d; background: #514237; }
+.organism kbd { float: right; font: 10px var(--mono); color: var(--muted); }
+.drive-input { margin: 8px 0 0; font: 10px var(--mono); color: #bacbd7; }
+.fly-speed { display: flex; align-items: center; gap: 11px; padding-bottom: 12px; }
+.fly-speed output { font: 38px/1 var(--mono); letter-spacing: -.08em; color: #f2c882; }
+.fly-speed span { font-size: 11px; color: var(--muted); }
+.gait-readout { display: flex; justify-content: space-between; color: var(--muted); font: 10px var(--mono); margin-bottom: 7px; }
+.gait-grid { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(45px, auto); gap: 7px; }
+.gait-grid canvas { display: block; width: 100%; height: 120px; }
+.gait-grid > div { display: grid; grid-template-rows: repeat(6, 1fr); height: 120px; font: 10px var(--mono); align-items: center; }
+#fly-legs span { color: #ffc682; }
+#fly-legs span:nth-child(n+4) { color: var(--mint); }
+#fly-periods { color: #d7e5eb; text-align: right; }
+.fly-transport { flex-wrap: wrap; background: #242d37; }
+.fly-transport .transport-buttons { min-width: 0; flex-wrap: wrap; }
+.fly-transport output { color: #b9c9d3; font-size: 11px; }
+.fly-transport output[data-error="true"] { color: #ffc682; }
+#fly-scrubber:not([hidden]) { display: flex; align-items: center; gap: 12px; width: 100%; font: 11px var(--mono); }
+#fly-scrub { flex: 1; accent-color: #a8dfd5; }
+@media (max-width: 760px) {
+  .organism-workbench { grid-template-columns: minmax(0, 1fr); }
+  .fly-stage { min-height: max(400px, 65vw); }
+  .fly-console { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-left: 0; border-top: 1px solid var(--line); }
+  .fly-gait { border-top: 1px solid var(--line) !important; grid-column: 1/-1; }
+}
+@media (max-width: 480px) {
+  .fly-stage .overlays { flex-direction: column; align-items: flex-start; }
+  .fly-stage .view-controls button { font-size: 9px; }
+  .fly-console { display: block; }
+  .fly-transport .primary { flex-basis: 100%; }
+}
