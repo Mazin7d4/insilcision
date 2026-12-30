@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101916">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/studio.css">
+  <link rel="stylesheet" href="/probe.css">
+  <title>Live CA1 probe · InSilcision Studio</title>
+  <script type="importmap">{"imports":{"three":"/three/three.module.js"}}</script>
+  <script type="module" src="/probe.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="identity" href="/atlas" aria-label="InSilcision Studio home">
+      <span class="mark" aria-hidden="true"></span>
+      <b>InSilcision</b><span class="brand-studio">Studio</span>
+    </a>
+    <nav class="lab-nav" aria-label="Laboratories">
+      <a href="/atlas">Anatomy</a><a href="/probe" aria-current="page">Probe</a><a href="/">Mechanics</a>
+    </nav>
+    <div class="connection" id="probe-connection"><span></span><output id="probe-source">Connecting to SOFA</output></div>
+  </header>
+  <main class="probe">
+    <div class="introduction">
+      <div>
+        <p class="label">CONTACT LAB / LEFT FIELD CA1</p>
+        <h1>Live tissue probe</h1>
+      </div>
+      <p class="description">Approach the atlas-derived scaffold with a virtual spherical tip and measure the resulting contact and deformation in SOFA.</p>
+    </div>
+    <div class="probe-workbench">
+      <section class="view probe-stage" aria-label="Live three-dimensional probe experiment">
+        <div class="viewport" id="probe-viewport"></div>
+        <div class="overlays">
+          <div class="view-id"><span class="view-dot"></span> <span id="probe-contact">WAITING FOR SOFA</span></div>
+          <div class="view-controls" aria-label="Probe viewport settings">
+            <button id="heat" type="button" aria-pressed="true">Displacement</button>
+            <button id="rest" type="button" aria-pressed="false">Rest outline</button>
+            <button id="probe-home" type="button">Home view</button>
+          </div>
+        </div>
+        <div class="probe-legend" aria-label="Surface displacement color scale">
+          <span>Displacement</span><i></i><span>0–500 µm</span>
+        </div>
+        <div class="view-foot">
+          <span>Drag to orbit · Scroll to zoom</span>
+          <span id="probe-time">0.000 s simulated</span>
+        </div>
+        <div class="view-message" id="probe-message" role="status">Initializing the contact scene…</div>
+      </section>
+      <aside class="probe-console" aria-label="Probe controls and live measurements">
+        <section class="console-section">
+          <h2>Instrument control</h2>
+          <div class="probe-controls">
+            <button type="button" data-motion="approach">Approach <kbd>↓</kbd></button>
+            <button type="button" data-motion="retract">Retract <kbd>↑</kbd></button>
+            <button type="button" data-motion="settle">Hold position <kbd>Space</kbd></button>
+          </div>
+          <p class="control-note">Press or hold to move along the dorsal–ventral axis.</p>
+          <p class="probe-assumptions" id="probe-assumptions"></p>
+        </section>
+        <section class="console-section probe-metrics">
+          <h2>Contact measurements</h2>
+          <div class="probe-force"><output id="reaction">—</output> <span>µN<br>Probe reaction</span></div>
+          <dl>
+            <div><dt>Probe travel</dt><dd id="travel">—</dd></div>
+            <div><dt>Tip–surface gap</dt><dd id="gap">—</dd></div>
+            <div><dt>Surface displacement</dt><dd id="deformation">—</dd></div>
+            <div><dt>Active contacts</dt><dd id="contacts">—</dd></div>
+          </dl>
+          <div class="force-plot">
+            <div><span>Reaction force</span><output id="force-range">—</output></div>
+            <canvas id="force-chart" width="500" height="140" aria-label="Reaction force against elapsed simulation time"></canvas>
+          </div>
+        </section>
+      </aside>
+      <section class="transport probe-transport" aria-label="Probe experiment workflow">
+        <div class="transport-buttons">
+          <button class="primary" type="button" id="probe-baseline">Run contact cycle</button>
+          <button type="button" id="probe-reset">Reset</button>
+          <button type="button" id="probe-export">Export trace</button>
+        </div>
+        <p id="probe-status" role="status">Waiting for the isolated simulator.</p>
+      </section>
+    </div>
+    <div class="status-line">
+      <p>Allen CCF-derived anatomy · Uncalibrated elastic model · Simulation only</p>
+      <p>SOFA 24.06 · <a href="https://doi.org/10.1016/j.cell.2020.04.007">Allen CCF reference</a></p>
+    </div>
+  </main>
+</body>
+</html>

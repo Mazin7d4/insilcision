@@ -1,10 +1,12 @@
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('setup', 'smoke', 'experiment', 'replay', 'studio', 'topology', 'ca1')]
+    [ValidateSet('setup', 'smoke', 'experiment', 'replay', 'studio', 'topology', 'ca1', 'probe')]
     [string]$Mode,
     [string]$Output,
     [string]$Trace,
     [string]$Volume,
+    [switch]$HalfStep,
+    [int]$YoungPa = 1500,
     [ValidateRange(1, 65535)]
     [int]$Port = 8765
 )
@@ -103,6 +105,13 @@ if ($Mode -eq 'smoke') {
     if (!$Volume) { $Volume = 'artifacts/m4/ca1-volume.npz' }
     if (!$Output) { $Output = 'artifacts/m4/ca1-fem' }
     & $python (Join-Path $PSScriptRoot 'ca1_fem.py') $Volume $Output
+} elseif ($Mode -eq 'probe') {
+    if (!$Volume) { $Volume = 'artifacts/m5/ca1-probe-volume.npz' }
+    if (!$Output) { $Output = 'artifacts/m5/probe-bench' }
+    $step = if ($HalfStep) { '0.0025' } else { '0.005' }
+    & $python (Join-Path $PSScriptRoot 'probe_bench.py') $Volume $Output --dt $step --young-pa $YoungPa
 } else {
-    & $python (Join-Path $PSScriptRoot 'serve.py') --port $Port
+    $studioOptions = @('--port', $Port)
+    if ($Volume) { $studioOptions += @('--probe-volume', $Volume) }
+    & $python (Join-Path $PSScriptRoot 'serve.py') @studioOptions
 }

@@ -36,6 +36,7 @@ def test_status_is_explicit_about_validation() -> None:
     assert payload["validation_level"] == 2
     assert "primary surface removal" in payload["validation_scope"].casefold()
     assert "uncalibrated CA1 loading" in payload["validation_scope"]
+    assert "virtual CA1 probe contact" in payload["validation_scope"]
     assert payload["overall_completion_percent"] == 47.0
 
 

@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "test": "node verify.mjs",
-    "test:atlas": "node verify-atlas.mjs"
+    "test:atlas": "node verify-atlas.mjs",
+    "test:probe": "node verify-probe.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",

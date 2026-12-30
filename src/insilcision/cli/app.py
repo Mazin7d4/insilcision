@@ -90,10 +90,13 @@ def status(
         "core_ready": core_is_ready(checks),
         "simulator_ready": simulator_is_ready(checks),
         "validation_level": 2,
-        "validation_scope": "Primary surface removal in M1 and uncalibrated CA1 loading in M4",
+        "validation_scope": (
+            "Primary surface removal in M1, uncalibrated CA1 loading in M4, "
+            "and verified virtual CA1 probe contact in M5"
+        ),
         "latest_verified_date": "2026-12-28",
         "next_acceptance_criterion": (
-            "Establish reproducible virtual probe contact and measure force and displacement."
+            "Quantify probe force convergence with a shared contact surface across meshes."
         ),
     }
     if as_json:

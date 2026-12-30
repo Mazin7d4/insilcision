@@ -10,6 +10,7 @@ from pathlib import Path
 
 from atlas import AtlasPack
 from precision import BASELINE, CONFIG, PrecisionSession, action_vector
+from probe import ProbeSession
 
 STUDIO = Path(__file__).resolve().parents[1] / "studio"
 STATIC = {
@@ -18,6 +19,10 @@ STATIC = {
     "/atlas.css": ("atlas.css", "text/css; charset=utf-8"),
     "/atlas.js": ("atlas.js", "text/javascript; charset=utf-8"),
     "/atlas-view.js": ("atlas-view.js", "text/javascript; charset=utf-8"),
+    "/probe": ("probe.html", "text/html; charset=utf-8"),
+    "/probe.css": ("probe.css", "text/css; charset=utf-8"),
+    "/probe.js": ("probe.js", "text/javascript; charset=utf-8"),
+    "/probe-view.js": ("probe-view.js", "text/javascript; charset=utf-8"),
     "/studio.css": ("studio.css", "text/css; charset=utf-8"),
     "/studio.js": ("studio.js", "text/javascript; charset=utf-8"),
     "/viewport.js": ("viewport.js", "text/javascript; charset=utf-8"),
@@ -75,11 +80,52 @@ class Lab:
         return {"run": self.run, "state": self.current}
 
 
-def serve(port: int, atlas_dir: Path, ca1_response: Path) -> None:
+class ProbeLab:
+    def __init__(self, volume: Path) -> None:
+        self.volume = volume
+        self.session = None
+        self.current = None
+        self.run = 0
+
+    def state(self) -> dict:
+        if self.session is None:
+            return self.reset()
+        if self.current is None:
+            raise Conflict("Reset the probe to begin a fresh contact cycle.")
+        return dict(self.session.scene(), run=self.run, state=self.current)
+
+    def reset(self) -> dict:
+        if self.session is None:
+            self.session = ProbeSession(self.volume)
+        self.current = None
+        self.current = self.session.reset()
+        self.run += 1
+        return self.state()
+
+    def step(self, request: dict) -> dict:
+        direction = request.get("direction")
+        if type(direction) is not int or direction not in (-1, 0, 1):
+            raise ValueError("Expected a probe direction of -1, 0, or 1.")
+        if self.current is None or (request.get("run"), request.get("frame")) != (
+            self.run,
+            self.current["frame"],
+        ):
+            raise Conflict("The probe state changed. Reload or reset to continue.")
+        self.current = None
+        self.current = self.session.step(direction)
+        return {"run": self.run, "state": self.current}
+
+    def close(self) -> None:
+        if self.session is not None:
+            self.session.close()
+
+
+def serve(port: int, atlas_dir: Path, ca1_response: Path, probe_volume: Path) -> None:
     if not all((STUDIO / file).is_file() for file, _ in STATIC.values()):
         raise SystemExit("Studio assets are missing. Run npm ci in the studio directory.")
 
     lab = Lab()
+    probe = ProbeLab(probe_volume)
     atlas = AtlasPack(atlas_dir, ca1_response) if (atlas_dir / "manifest.json").is_file() else None
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
@@ -112,6 +158,8 @@ def serve(port: int, atlas_dir: Path, ca1_response: Path) -> None:
                 self.send(HTTPStatus.OK, mime, (STUDIO / file).read_bytes())
             elif self.path == "/api/state":
                 self.call(lab.state)
+            elif self.path == "/api/probe":
+                self.call(probe.state)
             elif self.path == "/api/atlas" or self.path.startswith("/api/atlas/"):
                 self.atlas_data()
             else:
@@ -164,6 +212,10 @@ def serve(port: int, atlas_dir: Path, ca1_response: Path) -> None:
                 self.call(lab.step, request)
             elif self.path == "/api/reset":
                 self.call(lab.reset)
+            elif self.path == "/api/probe/step":
+                self.call(probe.step, request)
+            elif self.path == "/api/probe/reset":
+                self.call(probe.reset)
             else:
                 self.json(HTTPStatus.NOT_FOUND, {"error": "Unknown route."})
 
@@ -172,6 +224,11 @@ def serve(port: int, atlas_dir: Path, ca1_response: Path) -> None:
                 data = worker.submit(operation, *args).result()
             except Conflict as error:
                 self.json(HTTPStatus.CONFLICT, {"error": str(error)})
+            except FileNotFoundError:
+                self.json(
+                    HTTPStatus.SERVICE_UNAVAILABLE,
+                    {"error": "Build the left CA1 probe scaffold using the development handoff."},
+                )
             except ValueError as error:
                 self.json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
             except Exception:
@@ -195,6 +252,7 @@ def serve(port: int, atlas_dir: Path, ca1_response: Path) -> None:
         except KeyboardInterrupt:
             pass
         finally:
+            worker.submit(probe.close).result()
             worker.submit(lab.session.close).result()
 
 
@@ -205,5 +263,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--ca1-response", type=Path, default=STUDIO.parent / "artifacts/m4/ca1-fem/studio.json"
     )
+    parser.add_argument(
+        "--probe-volume", type=Path, default=STUDIO.parent / "artifacts/m5/ca1-probe-volume.npz"
+    )
     options = parser.parse_args()
-    serve(options.port, options.atlas, options.ca1_response)
+    serve(options.port, options.atlas, options.ca1_response, options.probe_volume)

@@ -7,9 +7,9 @@ tissue, and comparing reproducible experiments. Each experiment records the prov
 anatomy, mechanics, controls, measurements, uncertainty, and validation. All instrument control
 is restricted to simulation.
 
-> Studio runs locally on Windows. The Anatomy lab combines Allen CCF mouse-brain surfaces and
-> source slices with a recorded SOFA elastic load test. The Mechanics lab provides the live
-> synthetic precision-cutting experiment and replay.
+> Studio runs locally on Windows. Explore Allen CCF mouse-brain surfaces in Anatomy, operate a
+> live virtual sphere against deformable CA1 in Probe, or run and replay the synthetic
+> precision-cutting experiment in Mechanics.
 
 ## 1. Project mission and research objectives
 
@@ -88,6 +88,12 @@ assumed material parameters visible. Calibrated contact and cutting, benchmark r
 biological predictions remain open. [M1 evidence](docs/M1_NATIVE_WINDOWS.md)
 [Allen annotation evidence](docs/CCF_2017.md) [M4 evidence](docs/M4_ANATOMY_STUDIO.md)
 
+M5 adds live spherical-probe contact on a 2,718-tetrahedron left Field CA1 scaffold. Two headless
+runs reproduced each measurement and surface hash. The browser ran the same cycle and exported
+matching forces and displacements. A known-load fixture checked reaction-force units, and the
+resolution comparison identified substantial sensitivity in the current scaffold.
+[M5 evidence](docs/M5_PROBE_CONTACT.md)
+
 ## 5. Scientific limitations and validation status
 
 InSilcision uses four evidence levels:
@@ -97,8 +103,8 @@ InSilcision uses four evidence levels:
 3. **Experimental validation:** mechanics or cutting agree with independent measurements and uncertainty.
 4. **Biological predictive validation:** predicted consequences agree with independent biological studies.
 
-The CLI and browser interactions have Level 1 evidence. The M1 synthetic sheet and the M4
-elastic scaffold have Level 2 evidence scoped to their measured runs. SOFA_ENV precision
+The CLI and browser interactions have Level 1 evidence. The M1 synthetic sheet, M4 elastic
+scaffold, and M5 virtual probe have Level 2 evidence scoped to their measured runs. SOFA_ENV precision
 cutting uses `SofaCarving`. Post-action path and off-path subsets matched primary surface
 membership at all 50 audited frames. Reward and centerline scores require separate verification.
 Official
@@ -139,6 +145,8 @@ Open [Studio on loopback](http://127.0.0.1:8765). Use a WebGL 2 browser. Studio 
 experiment session and starts at the seeded reset state. Build the local atlas pack and optional
 SOFA response for the [Anatomy lab](http://127.0.0.1:8765/atlas) using the
 [M4 reproduction commands](docs/M4_ANATOMY_STUDIO.md#build-and-run-on-the-omen).
+Build the local CA1 probe scaffold with the [M5 commands](docs/M5_PROBE_CONTACT.md)
+to enable the [Probe lab](http://127.0.0.1:8765/probe).
 
 ## 8. CLI command reference
 
@@ -183,7 +191,7 @@ Dates identify observed evidence.
 | M2 — First interactive Studio experiment (8%) | VERIFIED / 100% | Bounded reset/observe/act/step/terminate/measure/replay adapter and scripted baseline, live 3D surface, browser-tested controls and export, independent rerun of exported actions | Live browser session and capture verified. All 50 exported frames matched a fresh SOFA rerun | Single local session | 2026-12-28 |
 | M3 — Biological data ingestion and validation (8%) | VERIFIED / 100% | Official Allen files fetched externally. Verify checksums, permitted uses, orientation, spacing, units, labels, transforms, and a labeled slice preview | [CCF 2017 verification](docs/CCF_2017.md). 77,045,760 voxels and 671 nonzero labels, with browser-tested coronal lookup | Publishing atlas-derived media requires channel-specific terms review | 2026-12-28 |
 | M4 — Anatomical mesh and simulation integration (9%) | VERIFIED / 100% | Reproducible labeled mouse-brain region mesh passes scale/orientation/quality checks, browses in Studio, and executes in the simulator | [Atlas surfaces, orthogonal cutaways, checked CA1 solid and native elastic load test](docs/M4_ANATOMY_STUDIO.md) | Material calibration and physical tool contact belong to M5 | 2026-12-28 |
-| M5 — Deformable mechanics and tool contact (9%) | NOT STARTED / 0% | Documented constitutive model, stable solver/contact, measured forces/displacements, and Studio overlays with sensitivity diagnostics | None | M4 and material data | 2026-11-07 |
+| M5 — Deformable mechanics and tool contact (9%) | IN PROGRESS / acceptance pending | Documented constitutive model, stable contact, force and displacement measurement, and Studio overlays with numerical and material sensitivity checks | [Live CA1 probe, validated force-reference control, repeated runs and browser export](docs/M5_PROBE_CONTACT.md) | Mesh-convergence evidence on shared geometry and independent material/contact measurements | 2026-12-28 |
 | M6 — Physically meaningful cutting and calibration (10%) | NOT STARTED / 0% | Topology/separation method plus force/outcome comparison to independent measurements with uncertainty | None | SOFA volume tearing is WIP; carving deletion is insufficient; data needed | 2026-11-07 |
 | M7 — Autonomous instrument-control environment (7%) | NOT STARTED / 0% | Bounded Gymnasium-compatible control, deterministic seeds/resets, termination, observations, baseline | None | M2, M5 | 2026-11-07 |
 | M8 — LLM and robotics-policy adapters (6%) | NOT STARTED / 0% | Auditable schemas and budgets for at least one model and one lower-level policy, physics authoritative | None | M7 | 2026-11-07 |
@@ -204,6 +212,8 @@ measures project scope, with scientific validation reported separately.
   and the upstream scoring code before using path-completion rates as experimental outcomes.
 - Three atlas display surfaces have nonmanifold edges. Use the separately checked CA1 scaffold
   for the M4 elastic test. Each new anatomical simulation volume needs its own quality checks.
+- The CA1 probe's modeled force is sensitive to scaffold resolution and assumed stiffness.
+  Contact convergence requires a comparison that preserves the same contact surface across meshes.
 - The native baseline is pinned to SOFA v24.06 and Python 3.10. Later runtime upgrades require
   repeating the smoke, baseline, and browser checks.
 - `SofaCarving` removes topology elements. Force-dependent cutting requires a calibrated model.
