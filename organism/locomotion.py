@@ -40,7 +40,7 @@ def encode(array, dtype):
 
 
 class FlyExperiment:
-    def __init__(self):
+    def __init__(self, asset=None):
         fly = examples.make_locomotion_fly(name="fly", colorize=True)
         world = FlatGroundWorld()
         world.add_fly(
@@ -75,7 +75,7 @@ class FlyExperiment:
         self.force = np.zeros(6)
         self.drives = {name: np.array(values) for name, values in DRIVES.items()}
         data_root = Path(examples.__file__).parent / "assets/single_steps_untethered.pkl"
-        self.asset = self.model_geometry()
+        self.asset = self.model_geometry() if asset is None else asset
         self.config = {
             "schema": 1,
             "model": "NeuroMechFly v2 / simplified micro-CT meshes",
@@ -135,7 +135,7 @@ class FlyExperiment:
             )
         return {"parts": parts, "vertices": int(model.nmeshvert), "triangles": int(model.nmeshface)}
 
-    def contacts(self):
+    def contacts(self, sample_positions=True):
         stance = [False] * len(LEGS)
         points = [None] * len(LEGS)
         peak = [0.0] * len(LEGS)
@@ -145,13 +145,14 @@ class FlyExperiment:
             if a != self.floor and b != self.floor:
                 continue
             leg = self.foot_geoms.get(b if a == self.floor else a)
-            if leg is None or contact.efc_address < 0:
+            if leg is None or contact.efc_address < 0 or (not sample_positions and stance[leg]):
                 continue
             mj.mj_contactForce(self.model, self.data, index, self.force)
             if self.force[0] > peak[leg]:
                 stance[leg] = True
                 peak[leg] = self.force[0]
-                points[leg] = contact.pos.tolist()
+                if sample_positions:
+                    points[leg] = contact.pos.tolist()
         return stance, points
 
     def reset(self):
@@ -191,7 +192,7 @@ class FlyExperiment:
             position = self.data.qpos[:3]
             self.distance += float(np.linalg.norm(position[:2] - self.position[:2]))
             self.position[:] = position
-            stance, self.points = self.contacts()
+            stance, self.points = self.contacts(sample_positions=substep == SUBSTEPS)
             self.gait.observe((self.frame * SUBSTEPS + substep) * DT, stance)
         yaw = self.heading()
         self.turn += math.atan2(math.sin(yaw - self.yaw), math.cos(yaw - self.yaw))

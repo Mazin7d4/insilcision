@@ -7,7 +7,8 @@
     "test:atlas": "node verify-atlas.mjs",
     "test:probe": "node verify-probe.mjs",
     "test:indentation": "node verify-indentation.mjs",
-    "test:organism": "node verify-organism.mjs"
+    "test:organism": "node verify-organism.mjs",
+    "test:intervention": "node verify-intervention.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",

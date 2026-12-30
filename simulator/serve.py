@@ -26,6 +26,9 @@ STATIC = {
     "/organism.css": ("organism.css", "text/css; charset=utf-8"),
     "/organism.js": ("organism.js", "text/javascript; charset=utf-8"),
     "/organism-view.js": ("organism-view.js", "text/javascript; charset=utf-8"),
+    "/organism/intervention": ("intervention.html", "text/html; charset=utf-8"),
+    "/intervention.css": ("intervention.css", "text/css; charset=utf-8"),
+    "/intervention.js": ("intervention.js", "text/javascript; charset=utf-8"),
     "/studio.css": ("studio.css", "text/css; charset=utf-8"),
     "/studio.js": ("studio.js", "text/javascript; charset=utf-8"),
     "/viewport.js": ("viewport.js", "text/javascript; charset=utf-8"),
@@ -267,6 +270,10 @@ def serve(port: int, atlas_dir: Path, ca1_response: Path, probe_volume: Path) ->
                 self.organism_data("step", request)
             elif self.path == "/api/organism/reset":
                 self.organism_data("reset")
+            elif self.path == "/api/organism/pair/reset":
+                self.organism_data("pair-reset", request)
+            elif self.path == "/api/organism/pair/step":
+                self.organism_data("pair-step", request)
             else:
                 self.json(HTTPStatus.NOT_FOUND, {"error": "Unknown route."})
 

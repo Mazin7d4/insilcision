@@ -102,6 +102,10 @@ poses of the compiled fly and supports live steering, an upstream two-turn refer
 contact telemetry and capture review. Bench reproduced the 201-frame trial and verified pose
 and gait observations. [Organism Lab evidence and reproduction](docs/ORGANISM_LAB.md)
 
+The **Leg Motor Intervention** workbench uses the same NeuroMechFly model for matched baseline
+and gain-reduction trials. Select anatomy directly, compare synchronized 3D poses and trajectory
+outcomes, and replay the paired export in Bench. [Intervention evidence and dataset selection](docs/LEG_INTERVENTION.md)
+
 ## 5. Scientific limitations and validation status
 
 InSilcision uses four evidence levels:
@@ -158,7 +162,8 @@ SOFA response for the [Anatomy lab](http://127.0.0.1:8765/atlas) using the
 Build the local CA1 probe scaffold with the [M5 commands](docs/M5_PROBE_CONTACT.md)
 to enable the [Indentation lab](http://127.0.0.1:8765/probe). Prepare the separate
 [Organism Lab runtime](docs/ORGANISM_LAB.md#native-windows-setup) to open the
-[live fly experiment](http://127.0.0.1:8765/organism).
+[live fly experiment](http://127.0.0.1:8765/organism) and the
+[leg motor intervention](http://127.0.0.1:8765/organism/intervention).
 
 ## 8. CLI command reference
 
@@ -208,7 +213,7 @@ Dates identify observed evidence.
 | M7 — Autonomous instrument-control environment (7%) | IN PROGRESS / verified indentation slice | Bounded Gymnasium-compatible control, deterministic seeds/resets, termination, observations, baseline | [Observation-driven, bounded CA1 indentation repeated at three sites](docs/CA1_INDENTATION_STUDIO.md) | Expand task and observation contracts beyond the verified indentation envelope | 2026-12-29 |
 | M8 — LLM and robotics-policy adapters (6%) | NOT STARTED / 0% | Auditable schemas and budgets for at least one model and one lower-level policy, physics authoritative | None | M7 | 2026-11-07 |
 | M9 — Reproducible benchmark suite (7%) | NOT STARTED / 0% | Held-out cases, repeated seeds, distributions, non-LLM baselines, fidelity separated from performance | None | M6–M8 | 2026-11-07 |
-| M10 — Comparative experiment visualization (5%) | NOT STARTED / 0% | Compare persisted benchmark trajectories, forces, tissue states and repeated-seed distributions in Studio, with verified CLI replay | None | M2, M9 | 2026-11-07 |
+| M10 — Comparative experiment visualization (5%) | IN PROGRESS / verified organism slice | Compare persisted benchmark trajectories, forces, tissue states and repeated-seed distributions in Studio, with verified CLI replay | [Linked 3D organism trials, trajectory comparison, paired outcomes and Bench replay](docs/LEG_INTERVENTION.md) | Full benchmark comparison depends on M2 and M9 | 2026-12-30 |
 | M11 — External validation and research release (5%) | NOT STARTED / 0% | Independent reproduction, documented calibration evidence, complete notices/provenance, research release | None | M6, M9, license decision | 2026-11-07 |
 | M12 — Publication-ready research and public distribution (4%) | NOT STARTED / 0% | Reproducible paper artifacts, public package/docs/data statements, governance and release process | None | M11 | 2026-11-07 |
 

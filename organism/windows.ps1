@@ -1,9 +1,13 @@
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('setup', 'bench')]
+    [ValidateSet('setup', 'bench', 'intervention')]
     [string]$Mode,
-    [string]$Output = 'artifacts/organism/reference',
-    [string]$Replay
+    [string]$Output,
+    [string]$Replay,
+    [ValidateSet('LF', 'LM', 'LH', 'RF', 'RM', 'RH')]
+    [string]$Leg = 'LF',
+    [ValidateSet(25, 50, 75, 100)]
+    [int]$Gain = 25
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,7 +27,11 @@ if ($Mode -eq 'setup') {
 } else {
     $python = Join-Path $env:UV_PROJECT_ENVIRONMENT 'Scripts/python.exe'
     if (!(Test-Path -LiteralPath $python)) { throw 'Run organism/windows.ps1 setup first.' }
+    if (!$Output) {
+        $Output = if ($Mode -eq 'intervention') { 'artifacts/organism/intervention' } else { 'artifacts/organism/reference' }
+    }
     $options = @('--output', $Output)
+    if ($Mode -eq 'intervention') { $options += @('--intervention', '--leg', $Leg, '--gain', $Gain) }
     if ($Replay) { $options += @('--replay', $Replay) }
     & $python (Join-Path $PSScriptRoot 'runner.py') @options
 }

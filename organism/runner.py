@@ -9,6 +9,9 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from uuid import uuid4
 
+from comparison import GAINS, TRIAL_FRAMES
+from gait import LEGS
+from intervention import MatchedTrial, bench_pair
 from locomotion import FRAME_LIMIT, REFERENCE, FlyExperiment
 
 
@@ -87,6 +90,8 @@ def worker():
         lab = FlyExperiment()
         current = lab.reset()
         run = uuid4().hex
+        pair = None
+        pair_run = None
         for line in sys.stdin:
             try:
                 request = json.loads(line)
@@ -99,6 +104,39 @@ def worker():
                     current = lab.reset()
                     run = uuid4().hex
                     reply = {"run": run, "config": lab.config, "state": current}
+                elif operation == "pair-reset":
+                    if pair is None:
+                        pair = MatchedTrial(lab.asset)
+                    frame = pair.reset(
+                        request.get("leg"), request.get("gain_percent"), reuse_baseline=True
+                    )
+                    pair_run = uuid4().hex
+                    reply = {
+                        "run": pair_run,
+                        "config": pair.config,
+                        "state": frame,
+                        "baseline_reused": pair.reused,
+                    }
+                elif operation == "pair-step":
+                    if pair_run is None or (request.get("run"), request.get("frame")) != (
+                        pair_run,
+                        pair.modified.frame,
+                    ):
+                        reply = {
+                            "status": 409,
+                            "error": "The matched trial changed. Start a new pair.",
+                        }
+                    elif pair.modified.frame >= TRIAL_FRAMES:
+                        reply = {"status": 400, "error": "This pair has completed."}
+                    else:
+                        frames = pair.batch()
+                        reply = {
+                            "run": pair_run,
+                            "frames": frames,
+                            "outcomes": pair.report()
+                            if pair.modified.frame == TRIAL_FRAMES
+                            else None,
+                        }
                 elif operation == "step":
                     command = request.get("command")
                     if (request.get("run"), request.get("frame")) != (run, current["frame"]):
@@ -128,9 +166,14 @@ if __name__ == "__main__":
     parser.add_argument("--worker", action="store_true")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--replay", type=Path)
+    parser.add_argument("--intervention", action="store_true")
+    parser.add_argument("--leg", choices=LEGS, default="LF")
+    parser.add_argument("--gain", type=int, choices=GAINS, default=25)
     arguments = parser.parse_args()
     if arguments.worker:
         worker()
+    elif arguments.output and arguments.intervention:
+        bench_pair(arguments.output, arguments.leg, arguments.gain, arguments.replay)
     elif arguments.output:
         bench(arguments.output, arguments.replay)
     else:

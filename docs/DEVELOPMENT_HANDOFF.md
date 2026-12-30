@@ -25,6 +25,11 @@ Last verified 2026-12-30 on the HP Omen. Mainline development continues in the e
 - **Organism Lab** simulates NeuroMechFly v2 on flat ground in a separate native MuJoCo process.
   Studio shows the actual fly mesh poses, selectable drives, route, and tarsal contacts. Bench
   reproduces the upstream two-turn reference and replays browser captures. [Organism Lab](ORGANISM_LAB.md)
+- **Leg Motor Intervention** compares a matched baseline with one reversible reduction of seven
+  selected position servos. Studio links both 3D cameras and timelines. The native left-front
+  25% test repeated and changed heading by −9.01° relative to baseline during the pulse. A
+  right-front equal-gain control matched both traces and the previous locomotion replay stayed exact.
+  [Intervention workflow and independent dataset](LEG_INTERVENTION.md)
 
 The headless run and its independent repeat each started with 3,042 triangles and finished with 3,014.
 They advanced 245 physics steps after reset (2.45 simulated seconds) and moved the tool 45.22 mm.
@@ -82,6 +87,7 @@ npm.cmd --prefix studio run test:probe
 pwsh -NoProfile -File simulator/windows.ps1 indentation
 npm.cmd --prefix studio run test:indentation
 npm.cmd --prefix studio run test:organism
+npm.cmd --prefix studio run test:intervention
 pwsh -NoProfile -File simulator/windows.ps1 replay -Trace artifacts/studio/studio-trace.json -Output artifacts/studio-replay
 ```
 
@@ -116,6 +122,10 @@ invoked interpreter. Use `simulator/windows.ps1 smoke` to check the isolated run
   `artifacts/organism/replay/` hold the native walking trial, verified Studio capture, and replay
   checks on the Omen. `fly-demo.mp4` is the full browser recording and `fly-highlight.mp4` plays
   the same capture at 2.2× speed.
+- `artifacts/organism/leg-gain-lf25/`, `artifacts/organism/leg-gain-lf25-replay/` and
+  `artifacts/organism/intervention-studio-final/` hold the repeated native pair, the independent
+  replay, and the verified Edge export and captures. `intervention-highlight.mp4` speeds up the
+  wait for solver batches and retains real footage of the interactive review.
 
 Generated artifacts, runtime downloads, and annotation data are intentionally excluded from Git.
 Preserve the license and provenance records when considering public release or demos. The previous
@@ -128,5 +138,6 @@ same sites and the 5% held-force, 10% peak-force and 25 µm onset gates for a fu
 FEM refinement. Absolute force convergence remains open. Independent force–indentation curves
 and specimen characterization are needed for experimental validation. The verified contact policy
 and experiment review can advance independently of volumetric cutting and its diagnostics.
-For Organism Lab, use the flat-ground reference as a regression and select a pinned independent
-walking recording under matched arena conditions for a later validation comparison.
+For Organism Lab, compare the baseline with Pratt et al.'s pinned freely walking data using the
+same kinematic stance detector and body-length speed bins. Obtain the published summary file
+through Dryad and verify its digest. Preserve the isolated SOFA and MuJoCo runtime interfaces.

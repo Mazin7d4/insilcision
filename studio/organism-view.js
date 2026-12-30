@@ -7,17 +7,33 @@ function decode(encoded, Type) {
   return new Type(bytes.buffer);
 }
 
-export function createFlyView(container, asset, initial, capacity) {
+const geometryCache = new WeakMap();
+
+function geometries(asset) {
+  if (!geometryCache.has(asset)) geometryCache.set(asset, asset.parts.map((part) => {
+    const geometry = new Three.BufferGeometry();
+    geometry.setAttribute("position", new Three.BufferAttribute(decode(part.positions, Float32Array), 3));
+    geometry.setIndex(new Three.BufferAttribute(decode(part.triangles, Uint32Array), 1));
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+    return geometry;
+  }));
+  return geometryCache.get(asset);
+}
+
+export function createFlyView(container, asset, initial, capacity, options = {}) {
   const scene = new Three.Scene();
   scene.background = new Three.Color("#242e3b");
-  scene.fog = new Three.FogExp2("#242e3b", 0.036);
+  const specimenFog = new Three.FogExp2("#242e3b", 0.036);
+  scene.fog = specimenFog;
   const camera = new Three.PerspectiveCamera(33, 1, 0.04, 135);
   const renderer = new Three.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, options.compact ? 1.25 : 1.6));
   renderer.outputColorSpace = Three.SRGBColorSpace;
   renderer.toneMapping = Three.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.14;
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = Three.PCFShadowMap;
   renderer.domElement.setAttribute("aria-label", "Interactive 3D NeuroMechFly in the MuJoCo arena");
   container.append(renderer.domElement);
@@ -33,15 +49,25 @@ export function createFlyView(container, asset, initial, capacity) {
   let mode = "follow";
   let blend;
   let trailData = [];
+  let arenaHistory;
   let lastDraw = -Infinity;
-  orbit.addEventListener("change", () => { dirty = true; });
+  let gestureUntil = -Infinity;
+  let applyingOrbit = false;
+  orbit.addEventListener("start", () => { gestureUntil = Infinity; });
+  orbit.addEventListener("end", () => { gestureUntil = performance.now() + 320; });
+  orbit.addEventListener("change", () => {
+    dirty = true;
+    if (!applyingOrbit && performance.now() < gestureUntil) {
+      options.onOrbit?.(camera.position.clone().sub(orbit.target));
+    }
+  });
 
   scene.add(new Three.HemisphereLight(0xc2dafe, 0x61584a, 1.75));
   const key = new Three.DirectionalLight(0xffd7a6, 2.9);
   const rim = new Three.DirectionalLight(0x8fd2f0, 1.45);
   rim.position.set(-5, 3, -6);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.mapSize.setScalar(options.compact ? 512 : 1024);
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.1, far: 30 });
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.normalBias = 0.014;
@@ -65,24 +91,42 @@ export function createFlyView(container, asset, initial, capacity) {
   const basis = new Three.Group();
   basis.rotation.x = -Math.PI / 2;
   scene.add(basis);
-  const specimen = asset.parts.map((part) => {
-    const geometry = new Three.BufferGeometry();
-    geometry.setAttribute("position", new Three.BufferAttribute(decode(part.positions, Float32Array), 3));
-    geometry.setIndex(new Three.BufferAttribute(decode(part.triangles, Uint32Array), 1));
-    geometry.computeVertexNormals();
+  const surfaces = geometries(asset);
+  const specimen = asset.parts.map((part, index) => {
     const [r, g, b, alpha] = part.rgba;
     const translucent = alpha < 0.99;
     const compoundEye = part.name.endsWith("_eye");
     const color = new Three.Color().setRGB(r, g, b, Three.SRGBColorSpace);
-    const mesh = new Three.Mesh(geometry, new Three.MeshPhysicalMaterial({
+    const mesh = new Three.Mesh(surfaces[index], new Three.MeshPhysicalMaterial({
       color, opacity: alpha, transparent: translucent, depthWrite: !translucent,
       roughness: compoundEye ? 0.34 : 0.53, clearcoat: compoundEye ? 0.4 : 0.14,
       side: translucent ? Three.DoubleSide : Three.FrontSide,
     }));
     mesh.castShadow = !translucent;
+    mesh.userData.name = part.name;
     basis.add(mesh);
     return mesh;
   });
+
+  if (options.onPick) {
+    const ray = new Three.Raycaster();
+    let down;
+    renderer.domElement.addEventListener("pointerdown", (event) => {
+      if (event.isPrimary && event.button === 0) down = [event.clientX, event.clientY];
+    });
+    renderer.domElement.addEventListener("pointercancel", () => { down = undefined; });
+    renderer.domElement.addEventListener("pointerup", (event) => {
+      const origin = down;
+      down = undefined;
+      if (!origin || Math.hypot(event.clientX - origin[0], event.clientY - origin[1]) > 6) return;
+      const box = renderer.domElement.getBoundingClientRect();
+      const point = new Three.Vector2((event.clientX - box.left) / box.width * 2 - 1,
+        1 - (event.clientY - box.top) / box.height * 2);
+      ray.setFromCamera(point, camera);
+      const hit = ray.intersectObjects(specimen, false)[0];
+      if (hit) options.onPick(hit.object.userData.name);
+    });
+  }
 
   const markers = initial.stance.map((_, index) => {
     const dot = new Three.Mesh(new Three.RingGeometry(0.051, 0.11, 22), new Three.MeshBasicMaterial({
@@ -98,7 +142,8 @@ export function createFlyView(container, asset, initial, capacity) {
   const pathGeometry = new Three.BufferGeometry();
   pathGeometry.setAttribute("position", new Three.BufferAttribute(values, 3).setUsage(Three.DynamicDrawUsage));
   pathGeometry.setDrawRange(0, 0);
-  const path = new Three.Line(pathGeometry, new Three.LineBasicMaterial({ color: 0x90dacf, opacity: 0.84, transparent: true }));
+  const pathMaterial = new Three.LineBasicMaterial({ color: options.tint ?? 0x90dacf, opacity: 0.84, transparent: true });
+  const path = new Three.Line(pathGeometry, pathMaterial);
   path.frustumCulled = false;
   scene.add(path);
 
@@ -144,10 +189,11 @@ export function createFlyView(container, asset, initial, capacity) {
     key.target.position.copy(center);
     key.position.copy(center).add(new Three.Vector3(2.8, 6, 4.6));
     rule.position.set(center.x - 1.6, 0.012, center.z + 1.4);
+    renderer.shadowMap.needsUpdate = true;
   }
 
   function fitArena(snap) {
-    const extent = new Three.Box3().setFromPoints(trailData.map((row) => world(row.thorax_mm)));
+    const extent = new Three.Box3().setFromPoints((arenaHistory ?? trailData).map((row) => world(row.thorax_mm)));
     const size = extent.getSize(new Three.Vector3());
     const focus = extent.getCenter(new Three.Vector3());
     const distance = Math.max(17, Math.max(size.x / Math.min(1, camera.aspect), size.z) * 2.1);
@@ -157,8 +203,11 @@ export function createFlyView(container, asset, initial, capacity) {
     camera.position.copy(focus).add(offset);
   }
 
-  function setCamera(value) {
+  function setCamera(value, commonHistory) {
     mode = value;
+    arenaHistory = commonHistory;
+    scene.fog = value === "follow" ? specimenFog : null;
+    pathMaterial.opacity = value === "arena" ? 1 : 0.84;
     if (value === "arena") fitArena(true);
     else {
       orbit.target.copy(center).add(new Three.Vector3(0, -0.18, 0));
@@ -223,6 +272,21 @@ export function createFlyView(container, asset, initial, capacity) {
   setCamera("follow");
   return {
     update, setCamera,
+    syncOrbit: (offset) => {
+      applyingOrbit = true;
+      camera.position.copy(orbit.target).add(offset);
+      orbit.update();
+      applyingOrbit = false;
+      dirty = true;
+    },
+    highlight: (leg, active) => {
+      for (const mesh of specimen) {
+        const selected = mesh.userData.name.startsWith(leg.toLowerCase() + "_");
+        mesh.material.emissive.set(selected ? (options.tint ?? 0x49d8e6) : 0x000000);
+        mesh.material.emissiveIntensity = selected ? (active ? 0.72 : 0.28) : 0;
+      }
+      dirty = true;
+    },
     setFootfalls: (enabled, frame) => {
       footfalls = enabled;
       markers.forEach((marker, index) => { marker.visible = enabled && frame.stance[index]; });

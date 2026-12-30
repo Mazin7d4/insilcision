@@ -6,6 +6,9 @@ recorded poses alongside the six-leg tarsal contact raster. The browser renders 
 micro-CT-derived mesh parts using geometry poses measured by MuJoCo. Bench uses the same native
 model and command interface to rerun the reference and replay Studio exports.
 
+The [leg intervention lab](LEG_INTERVENTION.md) uses the same model for paired walking trials
+with a reversible position-servo gain reduction, selectable anatomy, and synchronized review.
+
 ## Native Windows setup
 
 From the repository root, prepare the isolated runtime, run a fresh reference, and start Studio.

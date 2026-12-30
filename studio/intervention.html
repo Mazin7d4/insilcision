@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171c23">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/studio.css">
+  <link rel="stylesheet" href="/organism.css">
+  <link rel="stylesheet" href="/intervention.css">
+  <title>Leg motor intervention · InSilcision Studio</title>
+  <script type="importmap">{"imports":{"three":"/three/three.module.js"}}</script>
+  <script type="module" src="/intervention.js"></script>
+</head>
+<body class="organism-page intervention-page">
+  <header class="masthead">
+    <a class="identity" href="/atlas" aria-label="InSilcision Studio home"><span class="mark" aria-hidden="true"></span><b>InSilcision</b><span class="brand-studio">Studio</span></a>
+    <nav class="lab-nav" aria-label="Laboratories">
+      <a href="/atlas">Anatomy</a><a href="/probe">Indentation</a><a href="/organism">Organism</a><a href="/">Mechanics</a>
+    </nav>
+    <div class="connection" id="pair-connection"><span></span><output id="pair-source">Loading native model</output></div>
+  </header>
+  <main class="organism intervention">
+    <div class="introduction">
+      <div><p class="label"><i>Drosophila melanogaster</i> / Organism lab</p><h1>Leg motor intervention</h1></div>
+      <p class="description">Select a leg, temporarily reduce its position-servo gain, and compare both flies under the same walking drive.</p>
+    </div>
+    <div class="pair-toolbar">
+      <section class="pair-setup" aria-label="Intervention setup">
+        <div class="leg-target">
+          <span class="pair-label">Target leg</span>
+          <div id="pair-legs" class="leg-buttons" aria-label="Select anatomical leg">
+            <button type="button" data-leg="LF" aria-label="Left front leg" aria-pressed="true">LF</button>
+            <button type="button" data-leg="LM" aria-label="Left middle leg" aria-pressed="false">LM</button>
+            <button type="button" data-leg="LH" aria-label="Left hind leg" aria-pressed="false">LH</button>
+            <button type="button" data-leg="RF" aria-label="Right front leg" aria-pressed="false">RF</button>
+            <button type="button" data-leg="RM" aria-label="Right middle leg" aria-pressed="false">RM</button>
+            <button type="button" data-leg="RH" aria-label="Right hind leg" aria-pressed="false">RH</button>
+          </div>
+          <output id="pair-part">Left front leg</output>
+        </div>
+        <label class="pair-gain" for="pair-gain"><span class="pair-label">Retained gain</span>
+          <select id="pair-gain"><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100% · sham</option></select>
+        </label>
+      </section>
+      <div class="pair-actions">
+        <button id="pair-run" class="pair-primary" type="button">Run matched trial</button>
+        <button id="pair-pause" type="button" disabled>Pause</button>
+        <button id="pair-export" type="button" disabled>Export pair</button>
+      </div>
+    </div>
+
+    <div class="pair-view-controls" aria-label="Compare viewpoints">
+      <div class="pair-cameras"><button id="pair-follow" type="button" aria-pressed="true">Specimens</button><button id="pair-arena" type="button" aria-pressed="false">Paths from above</button></div>
+      <span>Click a leg to select it · Drag either specimen to orbit both</span>
+    </div>
+    <div class="pair-scenes">
+      <section class="pair-scene" aria-label="Baseline specimen">
+        <div class="trial-heading"><h2>Baseline</h2><output id="pair-baseline-speed">— mm/s</output></div>
+        <div class="comparison-viewport" id="pair-baseline"></div>
+      </section>
+      <section class="pair-scene pair-treated" aria-label="Modified specimen">
+        <div class="trial-heading"><h2>Modified</h2><output id="pair-modified-speed">— mm/s</output></div>
+        <div class="comparison-viewport" id="pair-modified"></div>
+        <output class="pair-authority" id="pair-authority">Position gain 100%</output>
+      </section>
+    </div>
+
+    <div class="pair-timeline">
+      <div class="pair-transport"><button id="pair-play" type="button" disabled>Play review</button><output id="pair-time">0.00 s</output></div>
+      <div class="pair-scrub-area">
+        <div class="pair-phases" id="pair-phases" aria-hidden="true"></div>
+        <input type="range" id="pair-scrub" aria-label="Matched trial time" min="0" max="160" step="1" value="0" disabled>
+      </div>
+      <output id="pair-status" role="status">Preparing the isolated MuJoCo runtime…</output>
+    </div>
+
+    <section class="pair-evidence" aria-label="Matched outcomes">
+      <div class="pair-plot">
+        <h2>Heading from reset <span>degrees</span></h2>
+        <canvas id="pair-trace" width="590" height="128" aria-label="Baseline and modified heading through the matched trial"></canvas>
+        <div class="pair-legend"><span>Baseline</span><span>Modified</span></div>
+      </div>
+      <div class="pair-outcomes">
+        <div class="pair-outcomes-head"><h2>Phase outcomes</h2><div id="pair-outcome-phases" aria-label="Select a phase"></div></div>
+        <table>
+          <thead><tr><th scope="col">Measurement</th><th scope="col">Baseline</th><th scope="col">Modified</th><th scope="col">Δ</th></tr></thead>
+          <tbody id="pair-outcomes"><tr><td colspan="4">Run a matched trial to compare measurements.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <div class="status-line"><p>Simulation only · NeuroMechFly v2 · Position-servo gain intervention</p><p><a href="/organism">Return to locomotion</a></p></div>
+  </main>
+</body>
+</html>
