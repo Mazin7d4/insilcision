@@ -141,8 +141,8 @@ npm.cmd --prefix studio ci
 pwsh -NoProfile -File simulator/windows.ps1 studio
 ```
 
-Open [Studio on loopback](http://127.0.0.1:8765). Use a WebGL 2 browser. Studio serves one local
-experiment session and starts at the seeded reset state. Build the local atlas pack and optional
+Open [Studio on loopback](http://127.0.0.1:8765). Use a WebGL 2 browser. Studio initializes
+each simulator experiment on first use at its reset state. Build the local atlas pack and optional
 SOFA response for the [Anatomy lab](http://127.0.0.1:8765/atlas) using the
 [M4 reproduction commands](docs/M4_ANATOMY_STUDIO.md#build-and-run-on-the-omen).
 Build the local CA1 probe scaffold with the [M5 commands](docs/M5_PROBE_CONTACT.md)

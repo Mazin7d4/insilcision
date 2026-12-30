@@ -1,6 +1,6 @@
 # InSilcision development handoff
 
-Last verified 2026-12-28 on the HP Omen. Mainline development continues in the existing repository.
+Last verified 2026-12-29 on the HP Omen. Mainline development continues in the existing repository.
 
 ## Current working slice
 
@@ -45,7 +45,8 @@ npm.cmd --prefix studio ci
 pwsh -NoProfile -File simulator/windows.ps1 studio
 ```
 
-Open [local Studio](http://127.0.0.1:8765). One simulator session is active per server. Studio holds
+Open [local Studio](http://127.0.0.1:8765). Each simulation lab initializes one shared session
+when its state is first requested. The Atlas is available before either scene loads. Studio holds
 the current browser capture in memory. Export before a reset or reload to retain the trajectory.
 An export intended for a physics rerun must begin with a fresh Studio reset.
 

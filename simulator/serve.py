@@ -9,8 +9,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from atlas import AtlasPack
-from precision import BASELINE, CONFIG, PrecisionSession, action_vector
-from probe import ProbeSession
 
 STUDIO = Path(__file__).resolve().parents[1] / "studio"
 STATIC = {
@@ -42,11 +40,15 @@ class Conflict(Exception):
 
 class Lab:
     def __init__(self) -> None:
-        self.session = PrecisionSession()
+        self.session = None
         self.run = 0
         self.current = None
 
     def reset(self) -> dict:
+        from precision import PrecisionSession
+
+        if self.session is None:
+            self.session = PrecisionSession()
         self.current = None
         state = self.session.reset()
         self.run += 1
@@ -54,6 +56,10 @@ class Lab:
         return self.state()
 
     def state(self) -> dict:
+        from precision import BASELINE, CONFIG
+
+        if self.session is None:
+            return self.reset()
         if self.current is None:
             raise Conflict("The simulator needs a reset.")
         return {
@@ -66,6 +72,8 @@ class Lab:
         }
 
     def step(self, request: dict) -> dict:
+        from precision import action_vector
+
         action = request.get("action")
         action_vector(action)
         if self.current is None or (request.get("run"), request.get("frame")) != (
@@ -78,6 +86,10 @@ class Lab:
         self.current = None
         self.current = self.session.step(action)
         return {"run": self.run, "state": self.current}
+
+    def close(self) -> None:
+        if self.session is not None:
+            self.session.close()
 
 
 class ProbeLab:
@@ -95,6 +107,8 @@ class ProbeLab:
         return dict(self.session.scene(), run=self.run, state=self.current)
 
     def reset(self) -> dict:
+        from probe import ProbeSession
+
         if self.session is None:
             self.session = ProbeSession(self.volume)
         self.current = None
@@ -245,7 +259,6 @@ def serve(port: int, atlas_dir: Path, ca1_response: Path, probe_volume: Path) ->
         ThreadPoolExecutor(max_workers=1) as worker,
         ThreadingHTTPServer(("127.0.0.1", port), Handler) as http,
     ):
-        worker.submit(lab.reset).result()
         print(f"InSilcision Studio is ready at http://127.0.0.1:{port}", flush=True)
         try:
             http.serve_forever()
@@ -253,7 +266,7 @@ def serve(port: int, atlas_dir: Path, ca1_response: Path, probe_volume: Path) ->
             pass
         finally:
             worker.submit(probe.close).result()
-            worker.submit(lab.session.close).result()
+            worker.submit(lab.close).result()
 
 
 if __name__ == "__main__":
